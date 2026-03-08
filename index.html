@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waevo - Futuristic Web Browser</title>
+    <style>
+        /* Estilo general inspirado en Xeno.now: modo oscuro, colores neón morado y azul, futurista, minimalista */
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        /* Navegación */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 10px 0;
+            z-index: 1000;
+        }
+
+        nav a {
+            color: #ffffff;
+            text-decoration: none;
+            margin: 0 20px;
+            font-size: 18px;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        nav a:hover {
+            color: #a020f0; /* Morado neón */
+            transform: scale(1.1);
+            text-shadow: 0 0 10px #00bfff; /* Azul neón glow */
+        }
+
+        /* Secciones generales */
+        section {
+            padding: 100px 20px;
+            min-height: 100vh;
+        }
+
+        h1, h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ffffff;
+            text-shadow: 0 0 15px #a020f0; /* Glow morado */
+            transition: text-shadow 0.3s ease;
+        }
+
+        h1:hover, h2:hover {
+            text-shadow: 0 0 25px #00bfff; /* Glow azul al hover */
+        }
+
+        p {
+            font-size: 18px;
+            max-width: 800px;
+            margin: 0 auto 20px;
+            color: #cccccc;
+        }
+
+        /* Hero/Inicio estilo */
+        #inicio {
+            background: linear-gradient(to bottom, #000000, #1a1a1a);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #inicio img {
+            width: 300px;
+            height: auto;
+            margin-bottom: 30px;
+            filter: drop-shadow(0 0 20px #00bfff); /* Glow neón azul */
+            transition: filter 0.3s ease, transform 0.3s ease;
+        }
+
+        #inicio img:hover {
+            filter: drop-shadow(0 0 30px #a020f0);
+            transform: scale(1.05);
+        }
+
+        /* Descargas */
+        #descargas {
+            background-color: #000000;
+        }
+
+        #descargas img {
+            width: 200px;
+            height: auto;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px #a020f0);
+            transition: filter 0.3s ease;
+        }
+
+        #descargas img:hover {
+            filter: drop-shadow(0 0 20px #00bfff);
+        }
+
+        button {
+            background: linear-gradient(to right, #a020f0, #00bfff); /* Gradiente morado a azul */
+            border: none;
+            color: #ffffff;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 0 10px #00bfff;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #a020f0;
+        }
+
+        /* Donaciones y Créditos */
+        #donaciones {
+            background: linear-gradient(to bottom, #1a1a1a, #000000);
+        }
+
+        #donaciones div {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        #donaciones img {
+            width: 50px;
+            height: auto;
+            margin-right: 10px;
+        }
+
+        #donaciones a, #donaciones span {
+            color: #ffffff;
+            text-decoration: none;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        #donaciones button {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+
+        /* Animaciones sutiles */
+        @keyframes glow {
+            0% { text-shadow: 0 0 10px #a020f0; }
+            50% { text-shadow: 0 0 20px #00bfff; }
+            100% { text-shadow: 0 0 10px #a020f0; }
+        }
+
+        h1 {
+            animation: glow 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="#inicio">Inicio</a>
+        <a href="#descargas">Descargas</a>
+        <a href="#donaciones">Donaciones y Créditos</a>
+    </nav>
+
+    <section id="inicio">
+        <!-- Logo de Waevo - Reemplaza el src con la ruta a tu imagen subida o base64 si lo tienes -->
+        <img src="https://placehold.it/300x150/000/fff?text=Waevo+Logo" alt="Waevo Logo"> <!-- Placeholder; usa tu imagen real -->
+        <h1>Waevo</h1>
+        <p>Waevo es un navegador privado con muchas funciones y muchas personalizaciones actualizaciones puedes decorar tu propio navegador a tu gusto con todas tus opciones busca libremente con libertad cuando quieras.</p>
+        <p>Esta página presenta Waevo, un navegador futurista diseñado para privacidad y personalización extrema. Explora las secciones para descargar y apoyar el proyecto.</p>
+    </section>
+
+    <section id="descargas">
+        <!-- Logo de Linkvertise - Usa una URL real o placeholder -->
+        <img src="https://linkvertise.com/wp-content/uploads/2021/05/Linkvertise_Logo.png" alt="Linkvertise Logo">
+        <button onclick="window.location.href='https://link-center.net/1397042/7ee6tlRulxcS'">Download Now</button>
+    </section>
+
+    <section id="donaciones">
+        <h2>Créditos</h2>
+        <p>Alex = Developer</p>
+        <p>Alex = Web Designer</p>
+        <p>Alex = Owner</p>
+
+        <h2>Donaciones</h2>
+        <div>
+            <!-- Logo de PayPal -->
+            <img src="https://www.paypalobjects.com/webstatic/en_US/i/buttons/PP_logo_h_100x26.png" alt="PayPal Logo">
+            <a href="https://paypal.me/alexpaypal1270">https://paypal.me/alexpaypal1270</a>
+            <button onclick="copyToClipboard('https://paypal.me/alexpaypal1270')">Copiar</button>
+        </div>
+        <div>
+            <!-- Logo de Bitcoin -->
+            <img src="https://bitcoin.org/img/icons/logotop.svg" alt="Bitcoin Logo">
+            <span>bc1qxdhk08k2hw9uzjmtgugep7xj0l7nl48yn3xytq</span>
+            <button onclick="copyToClipboard('bc1qxdhk08k2hw9uzjmtgugep7xj0l7nl48yn3xytq')">Copiar</button>
+        </div>
+        <div>
+            <!-- Logo de Ethereum -->
+            <img src="https://ethereum.org/static/6b935ac0e6194247347855dc3d328e83/6ed5f/eth-diamond-black.png" alt="Ethereum Logo">
+            <span>0x53d825035281474dA18E256962d69c79CCe588e5</span>
+            <button onclick="copyToClipboard('0x53d825035281474dA18E256962d69c79CCe588e5')">Copiar</button>
+        </div>
+    </section>
+
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('¡Copiado al portapapeles!');
+            }, function(err) {
+                alert('Error al copiar: ' + err);
+            });
+        }
+    </script>
+</body>
+</html>

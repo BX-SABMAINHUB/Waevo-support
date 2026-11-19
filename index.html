@@ -1,3059 +1,1301 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Waevo — Futuristic Web Browser</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-  <style>
-    /* ============================================================
-       ROOT VARIABLES & RESET
-    ============================================================ */
-    :root {
-      --c-bg:        #020b18;
-      --c-bg2:       #030f20;
-      --c-bg3:       #041528;
-      --c-panel:     rgba(4, 20, 42, 0.85);
-      --c-border:    rgba(0, 180, 255, 0.18);
-      --c-border2:   rgba(0, 220, 255, 0.35);
-      --c-cyan:      #00d4ff;
-      --c-cyan2:     #00aaff;
-      --c-cyan3:     #0080ff;
-      --c-glow:      rgba(0, 212, 255, 0.6);
-      --c-glow2:     rgba(0, 170, 255, 0.3);
-      --c-text:      #e8f4ff;
-      --c-text2:     #a0c8e8;
-      --c-text3:     #607898;
-      --c-accent:    #00ffcc;
-      --c-gold:      #ffd700;
-      --c-white:     #ffffff;
-      --font-title:  'Orbitron', monospace;
-      --font-body:   'Exo 2', sans-serif;
-      --font-ui:     'Rajdhani', sans-serif;
-      --transition:  cubic-bezier(0.23, 1, 0.32, 1);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      overflow-x: hidden;
-    }
-
-    body {
-      background: var(--c-bg);
-      color: var(--c-text);
-      font-family: var(--font-body);
-      min-height: 100vh;
-      overflow-x: hidden;
-      cursor: none;
-    }
-
-    ::selection {
-      background: rgba(0, 212, 255, 0.3);
-      color: #fff;
-    }
-
-    /* ============================================================
-       CUSTOM CURSOR
-    ============================================================ */
-    #cursor-outer {
-      position: fixed;
-      width: 36px;
-      height: 36px;
-      border: 1.5px solid var(--c-cyan);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 99999;
-      transform: translate(-50%, -50%);
-      transition: width 0.3s var(--transition), height 0.3s var(--transition),
-                  border-color 0.3s ease, opacity 0.3s ease;
-      mix-blend-mode: screen;
-    }
-
-    #cursor-inner {
-      position: fixed;
-      width: 6px;
-      height: 6px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 99999;
-      transform: translate(-50%, -50%);
-      box-shadow: 0 0 10px var(--c-cyan), 0 0 20px var(--c-cyan);
-      transition: width 0.15s var(--transition), height 0.15s var(--transition);
-    }
-
-    body:hover #cursor-outer { opacity: 1; }
-
-    /* ============================================================
-       CANVAS PARTICLES BACKGROUND
-    ============================================================ */
-    #particle-canvas {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    /* ============================================================
-       GLOBAL GRID OVERLAY
-    ============================================================ */
-    .grid-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background-image:
-        linear-gradient(rgba(0, 180, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 180, 255, 0.025) 1px, transparent 1px);
-      background-size: 60px 60px;
-    }
-
-    /* ============================================================
-       SCANLINE EFFECT
-    ============================================================ */
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent,
-        transparent 2px,
-        rgba(0,0,0,0.06) 2px,
-        rgba(0,0,0,0.06) 4px
-      );
-      animation: scanMove 8s linear infinite;
-    }
-
-    @keyframes scanMove {
-      from { background-position: 0 0; }
-      to   { background-position: 0 200px; }
-    }
-
-    /* ============================================================
-       CONTENT WRAPPER
-    ============================================================ */
-    .site-wrapper {
-      position: relative;
-      z-index: 10;
-    }
-
-    /* ============================================================
-       NAVBAR
-    ============================================================ */
-    nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 48px;
-      height: 72px;
-      background: rgba(2, 11, 24, 0.92);
-      backdrop-filter: blur(20px) saturate(1.5);
-      border-bottom: 1px solid var(--c-border);
-      transition: background 0.4s ease, border-color 0.4s ease;
-    }
-
-    nav::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg,
-        transparent,
-        var(--c-cyan2) 20%,
-        var(--c-cyan) 50%,
-        var(--c-cyan2) 80%,
-        transparent
-      );
-      opacity: 0.7;
-    }
-
-    .nav-logo {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-    }
-
-    .nav-logo img {
-      height: 40px;
-      width: auto;
-      filter: drop-shadow(0 0 8px var(--c-cyan));
-    }
-
-    .nav-logo-text {
-      font-family: var(--font-title);
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: var(--c-white);
-      letter-spacing: 0.12em;
-      text-shadow: 0 0 20px var(--c-cyan), 0 0 40px rgba(0,212,255,0.4);
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      list-style: none;
-    }
-
-    .nav-links li a {
-      display: block;
-      padding: 8px 20px;
-      font-family: var(--font-ui);
-      font-size: 0.95rem;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--c-text2);
-      text-decoration: none;
-      position: relative;
-      transition: color 0.3s ease;
-    }
-
-    .nav-links li a::before {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 50%; right: 50%;
-      height: 2px;
-      background: var(--c-cyan);
-      border-radius: 2px;
-      box-shadow: 0 0 8px var(--c-cyan);
-      transition: left 0.3s var(--transition), right 0.3s var(--transition);
-    }
-
-    .nav-links li a:hover {
-      color: var(--c-white);
-    }
-
-    .nav-links li a:hover::before {
-      left: 20px;
-      right: 20px;
-    }
-
-    .nav-links li a.active {
-      color: var(--c-cyan);
-    }
-
-    .nav-links li a.active::before {
-      left: 20px;
-      right: 20px;
-    }
-
-    /* ============================================================
-       SECTION BASE
-    ============================================================ */
-    section {
-      min-height: 100vh;
-      padding: 120px 0 80px;
-      position: relative;
-    }
-
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 40px;
-    }
-
-    /* ============================================================
-       SECTION TITLE COMPONENT
-    ============================================================ */
-    .section-title-wrap {
-      text-align: center;
-      margin-bottom: 80px;
-    }
-
-    .section-eyebrow {
-      font-family: var(--font-ui);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      color: var(--c-cyan);
-      margin-bottom: 16px;
-      opacity: 0.8;
-    }
-
-    .section-eyebrow::before,
-    .section-eyebrow::after {
-      content: '//';
-      margin: 0 10px;
-      opacity: 0.5;
-    }
-
-    .section-heading {
-      font-family: var(--font-title);
-      font-size: clamp(2rem, 5vw, 3.5rem);
-      font-weight: 800;
-      color: var(--c-white);
-      letter-spacing: 0.06em;
-      line-height: 1.15;
-      margin-bottom: 20px;
-    }
-
-    .section-heading .highlight {
-      color: var(--c-cyan);
-      text-shadow: 0 0 30px var(--c-glow), 0 0 60px rgba(0,212,255,0.3);
-    }
-
-    .section-divider {
-      width: 120px;
-      height: 2px;
-      margin: 24px auto 0;
-      background: linear-gradient(90deg, transparent, var(--c-cyan), transparent);
-      position: relative;
-    }
-
-    .section-divider::before {
-      content: '';
-      position: absolute;
-      top: -4px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 10px;
-      height: 10px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      box-shadow: 0 0 12px var(--c-cyan), 0 0 24px var(--c-glow);
-    }
-
-    /* ============================================================
-       GLITCH TEXT ANIMATION
-    ============================================================ */
-    .glitch {
-      position: relative;
-    }
-
-    .glitch::before,
-    .glitch::after {
-      content: attr(data-text);
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    .glitch::before {
-      left: 2px;
-      text-shadow: -2px 0 #ff0080;
-      animation: glitch1 4s infinite linear alternate-reverse;
-      clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
-    }
-
-    .glitch::after {
-      left: -2px;
-      text-shadow: 2px 0 var(--c-cyan);
-      animation: glitch2 4s infinite linear alternate-reverse;
-      clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
-    }
-
-    @keyframes glitch1 {
-      0%   { transform: translate(0); }
-      10%  { transform: translate(-2px, 1px); }
-      20%  { transform: translate(0); }
-      80%  { transform: translate(0); }
-      90%  { transform: translate(3px, -1px); }
-      100% { transform: translate(0); }
-    }
-
-    @keyframes glitch2 {
-      0%   { transform: translate(0); }
-      15%  { transform: translate(2px, -1px); }
-      25%  { transform: translate(0); }
-      75%  { transform: translate(0); }
-      85%  { transform: translate(-3px, 1px); }
-      100% { transform: translate(0); }
-    }
-
-    /* ============================================================
-       SECTION 1: INICIO / HERO
-    ============================================================ */
-    #inicio {
-      display: flex;
-      align-items: center;
-      padding-top: 0;
-      overflow: hidden;
-    }
-
-    .hero-inner {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: center;
-      gap: 80px;
-      min-height: 100vh;
-      padding-top: 72px;
-    }
-
-    /* Left column */
-    .hero-content {
-      position: relative;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px 6px 10px;
-      border: 1px solid rgba(0, 212, 255, 0.3);
-      border-radius: 100px;
-      background: rgba(0, 212, 255, 0.06);
-      font-family: var(--font-ui);
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--c-cyan);
-      margin-bottom: 32px;
-      animation: fadeSlideUp 0.8s var(--transition) 0.1s both;
-    }
-
-    .hero-badge-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      box-shadow: 0 0 8px var(--c-cyan);
-      animation: pulse 2s ease infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50%       { opacity: 0.4; transform: scale(0.8); }
-    }
-
-    .hero-title {
-      font-family: var(--font-title);
-      font-size: clamp(3rem, 7vw, 5.5rem);
-      font-weight: 900;
-      color: var(--c-white);
-      letter-spacing: 0.08em;
-      line-height: 1.05;
-      margin-bottom: 12px;
-      animation: fadeSlideUp 0.8s var(--transition) 0.2s both;
-      text-shadow: 0 0 60px rgba(0,212,255,0.2);
-    }
-
-    .hero-subtitle-tag {
-      font-family: var(--font-ui);
-      font-size: 0.9rem;
-      font-weight: 500;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      margin-bottom: 40px;
-      animation: fadeSlideUp 0.8s var(--transition) 0.3s both;
-    }
-
-    .hero-description {
-      font-family: var(--font-body);
-      font-size: 1.05rem;
-      font-weight: 300;
-      line-height: 1.85;
-      color: var(--c-text2);
-      margin-bottom: 48px;
-      animation: fadeSlideUp 0.8s var(--transition) 0.4s both;
-      max-width: 500px;
-    }
-
-    .hero-description strong {
-      color: var(--c-cyan);
-      font-weight: 600;
-    }
-
-    .hero-stats {
-      display: flex;
-      gap: 40px;
-      margin-bottom: 48px;
-      animation: fadeSlideUp 0.8s var(--transition) 0.5s both;
-    }
-
-    .hero-stat {
-      position: relative;
-    }
-
-    .hero-stat::after {
-      content: '';
-      position: absolute;
-      right: -20px; top: 10%;
-      width: 1px;
-      height: 80%;
-      background: var(--c-border2);
-    }
-
-    .hero-stat:last-child::after { display: none; }
-
-    .stat-number {
-      font-family: var(--font-title);
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--c-cyan);
-      text-shadow: 0 0 20px var(--c-glow);
-      line-height: 1;
-    }
-
-    .stat-label {
-      font-family: var(--font-ui);
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      margin-top: 4px;
-    }
-
-    .hero-cta {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      animation: fadeSlideUp 0.8s var(--transition) 0.6s both;
-    }
-
-    /* Button styles */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 32px;
-      font-family: var(--font-ui);
-      font-size: 0.9rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      text-decoration: none;
-      border: none;
-      border-radius: 4px;
-      cursor: none;
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.3s var(--transition), box-shadow 0.3s ease;
-    }
-
-    .btn::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .btn:hover::before { opacity: 1; }
-    .btn:hover { transform: translateY(-3px); }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--c-cyan3), var(--c-cyan));
-      color: var(--c-bg);
-      box-shadow: 0 0 30px rgba(0,180,255,0.4), 0 4px 20px rgba(0,0,0,0.4);
-    }
-
-    .btn-primary:hover {
-      box-shadow: 0 0 50px rgba(0,212,255,0.7), 0 8px 30px rgba(0,0,0,0.5);
-    }
-
-    .btn-secondary {
-      background: transparent;
-      color: var(--c-cyan);
-      border: 1px solid rgba(0, 212, 255, 0.4);
-      box-shadow: inset 0 0 20px rgba(0,212,255,0.04);
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--c-cyan);
-      box-shadow: 0 0 20px rgba(0,212,255,0.2), inset 0 0 20px rgba(0,212,255,0.08);
-      color: var(--c-white);
-    }
-
-    /* Btn icon */
-    .btn-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
-    /* Right column - Logo showcase */
-    .hero-visual {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      animation: fadeSlideUp 1s var(--transition) 0.3s both;
-    }
-
-    .logo-showcase {
-      position: relative;
-      width: 420px;
-      height: 420px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Rotating rings */
-    .ring {
-      position: absolute;
-      border-radius: 50%;
-      border: 1px solid rgba(0,212,255,0.15);
-      animation: ringRotate 20s linear infinite;
-    }
-
-    .ring:nth-child(1) {
-      width: 100%; height: 100%;
-      border-color: rgba(0,212,255,0.12);
-      animation-duration: 25s;
-    }
-
-    .ring:nth-child(2) {
-      width: 78%; height: 78%;
-      border-color: rgba(0,170,255,0.18);
-      animation-direction: reverse;
-      animation-duration: 18s;
-    }
-
-    .ring:nth-child(3) {
-      width: 56%; height: 56%;
-      border-color: rgba(0,212,255,0.22);
-      animation-duration: 12s;
-    }
-
-    .ring::before {
-      content: '';
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      top: -4px;
-      left: 50%;
-      transform: translateX(-50%);
-      box-shadow: 0 0 12px var(--c-cyan), 0 0 24px var(--c-glow);
-    }
-
-    @keyframes ringRotate {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-
-    /* Corner decorations on ring */
-    .ring-corners {
-      position: absolute;
-      width: 85%;
-      height: 85%;
-      border: none;
-    }
-
-    .corner {
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      border-color: rgba(0,212,255,0.5);
-      border-style: solid;
-    }
-
-    .corner-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
-    .corner-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
-    .corner-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
-    .corner-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
-
-    .logo-center {
-      position: relative;
-      z-index: 10;
-      width: 220px;
-      height: 220px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .logo-center img {
-      width: 100%;
-      height: auto;
-      filter: drop-shadow(0 0 30px rgba(0,212,255,0.8))
-              drop-shadow(0 0 60px rgba(0,170,255,0.4))
-              drop-shadow(0 0 90px rgba(0,130,255,0.2));
-      animation: logoFloat 5s ease-in-out infinite;
-    }
-
-    @keyframes logoFloat {
-      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 30px rgba(0,212,255,0.8)) drop-shadow(0 0 60px rgba(0,170,255,0.4)); }
-      50%       { transform: translateY(-14px) scale(1.03); filter: drop-shadow(0 0 40px rgba(0,212,255,1)) drop-shadow(0 0 80px rgba(0,170,255,0.6)) drop-shadow(0 0 120px rgba(0,130,255,0.3)); }
-    }
-
-    /* Glow pool below logo */
-    .logo-glow-pool {
-      position: absolute;
-      bottom: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 180px;
-      height: 30px;
-      background: radial-gradient(ellipse, rgba(0,212,255,0.35) 0%, transparent 70%);
-      filter: blur(10px);
-      animation: glowPulse 5s ease-in-out infinite;
-    }
-
-    @keyframes glowPulse {
-      0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleX(1); }
-      50%       { opacity: 1; transform: translateX(-50%) scaleX(1.2); }
-    }
-
-    /* Orbiting particles around logo */
-    .orbit-particle {
-      position: absolute;
-      width: 5px;
-      height: 5px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      box-shadow: 0 0 10px var(--c-cyan);
-    }
-
-    /* HEX decorations */
-    .hex-tag {
-      position: absolute;
-      font-family: var(--font-title);
-      font-size: 0.62rem;
-      letter-spacing: 0.15em;
-      color: rgba(0,212,255,0.4);
-      white-space: nowrap;
-    }
-
-    .hex-tag-1 { top: 15px; left: 0; }
-    .hex-tag-2 { bottom: 15px; right: 0; }
-
-    /* ============================================================
-       FEATURE CARDS (inside Inicio)
-    ============================================================ */
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-top: 100px;
-    }
-
-    .feature-card {
-      position: relative;
-      padding: 32px 28px;
-      background: var(--c-panel);
-      border: 1px solid var(--c-border);
-      border-radius: 8px;
-      overflow: hidden;
-      transition: border-color 0.4s ease, transform 0.4s var(--transition),
-                  box-shadow 0.4s ease;
-      backdrop-filter: blur(10px);
-    }
-
-    .feature-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--c-cyan2), transparent);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
-
-    .feature-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 0%, rgba(0,212,255,0.06) 0%, transparent 60%);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
-
-    .feature-card:hover {
-      border-color: rgba(0,212,255,0.4);
-      transform: translateY(-8px);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 30px rgba(0,212,255,0.08);
-    }
-
-    .feature-card:hover::before { opacity: 1; }
-    .feature-card:hover::after  { opacity: 1; }
-
-    .feature-icon {
-      width: 52px;
-      height: 52px;
-      margin-bottom: 20px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .feature-icon svg {
-      width: 28px;
-      height: 28px;
-      color: var(--c-cyan);
-      filter: drop-shadow(0 0 8px var(--c-cyan));
-    }
-
-    .feature-icon::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(0,212,255,0.08);
-      border: 1px solid rgba(0,212,255,0.2);
-      border-radius: 10px;
-      transform: rotate(45deg);
-    }
-
-    .feature-number {
-      position: absolute;
-      top: 28px;
-      right: 28px;
-      font-family: var(--font-title);
-      font-size: 2.5rem;
-      font-weight: 900;
-      color: rgba(0,212,255,0.06);
-      line-height: 1;
-      letter-spacing: -0.02em;
-    }
-
-    .feature-title {
-      font-family: var(--font-ui);
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--c-white);
-      margin-bottom: 12px;
-    }
-
-    .feature-text {
-      font-family: var(--font-body);
-      font-size: 0.9rem;
-      font-weight: 300;
-      line-height: 1.75;
-      color: var(--c-text3);
-    }
-
-    /* ============================================================
-       MARQUEE BANNER
-    ============================================================ */
-    .marquee-wrap {
-      overflow: hidden;
-      background: rgba(0,212,255,0.04);
-      border-top: 1px solid var(--c-border);
-      border-bottom: 1px solid var(--c-border);
-      padding: 14px 0;
-      margin: 60px 0 0;
-    }
-
-    .marquee-inner {
-      display: flex;
-      gap: 60px;
-      animation: marqueeScroll 30s linear infinite;
-      white-space: nowrap;
-    }
-
-    .marquee-item {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-family: var(--font-ui);
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      color: rgba(0,212,255,0.5);
-      flex-shrink: 0;
-    }
-
-    .marquee-dot {
-      width: 4px;
-      height: 4px;
-      background: var(--c-cyan);
-      border-radius: 50%;
-      box-shadow: 0 0 6px var(--c-cyan);
-    }
-
-    @keyframes marqueeScroll {
-      from { transform: translateX(0); }
-      to   { transform: translateX(-50%); }
-    }
-
-    /* ============================================================
-       SECTION 2: DESCARGAS
-    ============================================================ */
-    #descargas {
-      background: radial-gradient(ellipse 80% 60% at 50% 80%, rgba(0,100,180,0.06) 0%, transparent 70%);
-    }
-
-    .download-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 80px;
-      align-items: center;
-    }
-
-    /* Download card */
-    .download-card {
-      position: relative;
-      padding: 56px 48px;
-      background: var(--c-panel);
-      border: 1px solid var(--c-border2);
-      border-radius: 12px;
-      overflow: hidden;
-      backdrop-filter: blur(20px);
-      box-shadow: 0 0 80px rgba(0,0,0,0.4), inset 0 0 60px rgba(0,212,255,0.02);
-    }
-
-    .download-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(135deg, rgba(0,212,255,0.05) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 20%, rgba(0,170,255,0.08) 0%, transparent 50%);
-      pointer-events: none;
-    }
-
-    /* Corner cuts */
-    .card-corner {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-    }
-
-    .card-corner-tl { top: 0; left: 0; border-top: 2px solid var(--c-cyan); border-left: 2px solid var(--c-cyan); }
-    .card-corner-tr { top: 0; right: 0; border-top: 2px solid var(--c-cyan); border-right: 2px solid var(--c-cyan); }
-    .card-corner-bl { bottom: 0; left: 0; border-bottom: 2px solid var(--c-cyan); border-left: 2px solid var(--c-cyan); }
-    .card-corner-br { bottom: 0; right: 0; border-bottom: 2px solid var(--c-cyan); border-right: 2px solid var(--c-cyan); }
-
-    /* Linkvertise logo block */
-    .linkvertise-block {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 32px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .linkvertise-logo-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .linkvertise-logo-icon {
-      width: 90px;
-      height: 90px;
-      position: relative;
-    }
-
-    .linkvertise-logo-icon svg {
-      width: 100%;
-      height: 100%;
-    }
-
-    .linkvertise-name {
-      font-family: var(--font-title);
-      font-size: 1.6rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--c-white);
-    }
-
-    .linkvertise-tagline {
-      font-family: var(--font-ui);
-      font-size: 0.75rem;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-    }
-
-    .download-divider {
-      width: 100%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--c-border2), transparent);
-      position: relative;
-    }
-
-    .download-divider::after {
-      content: 'DESCARGA SEGURA';
-      position: absolute;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      background: var(--c-bg3);
-      padding: 0 16px;
-      font-family: var(--font-ui);
-      font-size: 0.65rem;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      white-space: nowrap;
-    }
-
-    .download-meta {
-      display: flex;
-      gap: 28px;
-      justify-content: center;
-    }
-
-    .download-meta-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-ui);
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      color: var(--c-text3);
-    }
-
-    .download-meta-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--c-accent);
-      border-radius: 50%;
-      box-shadow: 0 0 6px var(--c-accent);
-    }
-
-    .btn-download {
-      width: 100%;
-      justify-content: center;
-      padding: 18px 32px;
-      font-size: 1rem;
-      letter-spacing: 0.2em;
-      background: linear-gradient(135deg, #0055cc, var(--c-cyan));
-      color: var(--c-white);
-      box-shadow: 0 0 40px rgba(0,180,255,0.4), 0 8px 30px rgba(0,0,0,0.5);
-      border-radius: 6px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .btn-download::after {
-      content: '';
-      position: absolute;
-      top: -50%; left: -60%;
-      width: 40%;
-      height: 200%;
-      background: rgba(255,255,255,0.15);
-      transform: skewX(-25deg);
-      animation: shimmer 3s ease infinite;
-    }
-
-    @keyframes shimmer {
-      0%   { left: -60%; }
-      100% { left: 160%; }
-    }
-
-    .btn-download:hover {
-      box-shadow: 0 0 60px rgba(0,212,255,0.6), 0 12px 40px rgba(0,0,0,0.6);
-      transform: translateY(-4px) scale(1.01);
-    }
-
-    /* Right side of download section */
-    .download-info {
-      display: flex;
-      flex-direction: column;
-      gap: 36px;
-    }
-
-    .download-info-title {
-      font-family: var(--font-title);
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: var(--c-white);
-      letter-spacing: 0.06em;
-      line-height: 1.2;
-    }
-
-    .download-info-title span {
-      color: var(--c-cyan);
-      text-shadow: 0 0 20px var(--c-glow);
-    }
-
-    .download-info-desc {
-      font-size: 1rem;
-      line-height: 1.8;
-      color: var(--c-text2);
-      font-weight: 300;
-    }
-
-    .download-features-list {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      list-style: none;
-    }
-
-    .download-features-list li {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      font-family: var(--font-body);
-      font-size: 0.95rem;
-      font-weight: 400;
-      color: var(--c-text2);
-    }
-
-    .dl-check {
-      width: 20px;
-      height: 20px;
-      background: rgba(0,212,255,0.1);
-      border: 1px solid rgba(0,212,255,0.35);
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .dl-check svg {
-      width: 12px;
-      height: 12px;
-      color: var(--c-cyan);
-    }
-
-    /* Version badge */
-    .version-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 18px;
-      background: rgba(0,212,255,0.07);
-      border: 1px solid rgba(0,212,255,0.2);
-      border-radius: 4px;
-      font-family: var(--font-title);
-      font-size: 0.75rem;
-      letter-spacing: 0.2em;
-      color: var(--c-cyan);
-    }
-
-    /* ============================================================
-       SECTION 3: DONACIONES Y CRÉDITOS
-    ============================================================ */
-    #donaciones {
-      background: radial-gradient(ellipse 80% 60% at 50% 20%, rgba(0,80,150,0.07) 0%, transparent 70%);
-    }
-
-    .credits-donations-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 60px;
-      align-items: start;
-    }
-
-    /* ---- CREDITS PANEL ---- */
-    .credits-panel {
-      position: relative;
-      background: var(--c-panel);
-      border: 1px solid var(--c-border);
-      border-radius: 10px;
-      overflow: hidden;
-      backdrop-filter: blur(16px);
-    }
-
-    .panel-header {
-      padding: 24px 32px;
-      border-bottom: 1px solid var(--c-border);
-      background: rgba(0,212,255,0.03);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .panel-header-dot {
-      display: flex;
-      gap: 6px;
-    }
-
-    .dot-red   { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
-    .dot-amber { width: 10px; height: 10px; border-radius: 50%; background: #febc2e; }
-    .dot-green { width: 10px; height: 10px; border-radius: 50%; background: #28c840; }
-
-    .panel-title {
-      font-family: var(--font-title);
-      font-size: 0.82rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      margin-left: 8px;
-    }
-
-    .credits-list {
-      padding: 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
-
-    .credit-row {
-      display: grid;
-      grid-template-columns: 56px 1fr 1fr;
-      align-items: center;
-      gap: 16px;
-      padding: 20px 0;
-      border-bottom: 1px solid rgba(0,212,255,0.06);
-      position: relative;
-      transition: background 0.3s ease;
-    }
-
-    .credit-row:last-child { border-bottom: none; }
-
-    .credit-row:hover {
-      background: rgba(0,212,255,0.02);
-    }
-
-    .credit-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--c-cyan3), var(--c-cyan));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-title);
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--c-bg);
-      box-shadow: 0 0 20px rgba(0,180,255,0.35);
-      flex-shrink: 0;
-    }
-
-    .credit-name {
-      font-family: var(--font-ui);
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--c-white);
-      letter-spacing: 0.06em;
-    }
-
-    .credit-role {
-      font-family: var(--font-body);
-      font-size: 0.82rem;
-      font-weight: 400;
-      color: var(--c-text3);
-      margin-top: 3px;
-    }
-
-    .credit-badge {
-      justify-self: end;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 12px;
-      border-radius: 100px;
-      font-family: var(--font-ui);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-    }
-
-    .badge-dev  { background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.3); color: var(--c-cyan); }
-    .badge-des  { background: rgba(160,100,255,0.12); border: 1px solid rgba(160,100,255,0.3); color: #b070ff; }
-    .badge-own  { background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3); color: var(--c-gold); }
-
-    /* Code-style credits section */
-    .credits-code-block {
-      margin: 0 32px 32px;
-      padding: 20px 24px;
-      background: rgba(0,0,0,0.4);
-      border: 1px solid rgba(0,212,255,0.1);
-      border-radius: 6px;
-      font-family: 'Courier New', monospace;
-      font-size: 0.8rem;
-      line-height: 1.9;
-    }
-
-    .code-comment { color: rgba(0,212,255,0.4); }
-    .code-key     { color: #b070ff; }
-    .code-val     { color: var(--c-accent); }
-    .code-str     { color: var(--c-cyan); }
-
-    /* ---- DONATIONS PANEL ---- */
-    .donations-panel {
-      position: relative;
-      background: var(--c-panel);
-      border: 1px solid var(--c-border);
-      border-radius: 10px;
-      overflow: hidden;
-      backdrop-filter: blur(16px);
-    }
-
-    .donations-list {
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-
-    .donation-row {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      padding: 22px 24px;
-      background: rgba(0,0,0,0.25);
-      border: 1px solid rgba(0,212,255,0.1);
-      border-radius: 8px;
-      position: relative;
-      overflow: hidden;
-      transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s var(--transition);
-    }
-
-    .donation-row::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 3px;
-      border-radius: 0 2px 2px 0;
-    }
-
-    .donation-row.paypal::before  { background: #003087; box-shadow: 0 0 10px #003087; }
-    .donation-row.bitcoin::before { background: #f7931a; box-shadow: 0 0 10px #f7931a; }
-    .donation-row.eth::before     { background: #627eea; box-shadow: 0 0 10px #627eea; }
-
-    .donation-row:hover {
-      border-color: rgba(0,212,255,0.25);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
-      transform: translateX(4px);
-    }
-
-    .crypto-logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .crypto-logo svg {
-      width: 30px;
-      height: 30px;
-    }
-
-    .paypal-logo-bg  { background: rgba(0,48,135,0.4); border: 1px solid rgba(0,48,135,0.5); }
-    .bitcoin-logo-bg { background: rgba(247,147,26,0.2); border: 1px solid rgba(247,147,26,0.4); }
-    .eth-logo-bg     { background: rgba(98,126,234,0.2); border: 1px solid rgba(98,126,234,0.4); }
-
-    .donation-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .donation-label {
-      font-family: var(--font-ui);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      margin-bottom: 5px;
-    }
-
-    .donation-address {
-      font-family: 'Courier New', monospace;
-      font-size: 0.8rem;
-      color: var(--c-cyan);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      letter-spacing: 0.04em;
-    }
-
-    .donation-address.paypal-link {
-      color: #5ea6f7;
-      text-decoration: none;
-    }
-
-    .donation-address.paypal-link:hover { text-decoration: underline; }
-
-    .btn-copy {
-      padding: 8px 16px;
-      background: rgba(0,212,255,0.08);
-      border: 1px solid rgba(0,212,255,0.2);
-      border-radius: 4px;
-      font-family: var(--font-ui);
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--c-cyan);
-      cursor: none;
-      transition: all 0.3s ease;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .btn-copy:hover {
-      background: rgba(0,212,255,0.16);
-      border-color: rgba(0,212,255,0.5);
-      box-shadow: 0 0 15px rgba(0,212,255,0.2);
-    }
-
-    .btn-copy.copied {
-      background: rgba(0,255,180,0.12);
-      border-color: rgba(0,255,180,0.4);
-      color: var(--c-accent);
-      box-shadow: 0 0 15px rgba(0,255,180,0.2);
-    }
-
-    .copy-icon {
-      width: 12px;
-      height: 12px;
-    }
-
-    /* Donations CTA note */
-    .donation-note {
-      margin: 0 28px 28px;
-      padding: 16px 20px;
-      background: rgba(255,215,0,0.04);
-      border: 1px solid rgba(255,215,0,0.12);
-      border-radius: 6px;
-      font-family: var(--font-body);
-      font-size: 0.85rem;
-      font-weight: 300;
-      line-height: 1.7;
-      color: rgba(255,215,0,0.65);
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .donation-note-icon {
-      font-size: 1rem;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    /* ============================================================
-       FOOTER
-    ============================================================ */
-    footer {
-      position: relative;
-      padding: 60px 0 40px;
-      border-top: 1px solid var(--c-border);
-      background: rgba(0,0,0,0.3);
-      z-index: 10;
-    }
-
-    footer::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg,
-        transparent,
-        var(--c-cyan2) 20%,
-        var(--c-cyan) 50%,
-        var(--c-cyan2) 80%,
-        transparent
-      );
-      opacity: 0.4;
-    }
-
-    .footer-inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      text-align: center;
-    }
-
-    .footer-logo img {
-      height: 50px;
-      filter: drop-shadow(0 0 12px rgba(0,212,255,0.6));
-    }
-
-    .footer-tagline {
-      font-family: var(--font-title);
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: 0.25em;
-      color: var(--c-white);
-      text-shadow: 0 0 20px rgba(0,212,255,0.4);
-    }
-
-    .footer-sub {
-      font-family: var(--font-ui);
-      font-size: 0.72rem;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-    }
-
-    .footer-links {
-      display: flex;
-      gap: 32px;
-    }
-
-    .footer-links a {
-      font-family: var(--font-ui);
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      text-decoration: none;
-      transition: color 0.3s ease;
-    }
-
-    .footer-links a:hover { color: var(--c-cyan); }
-
-    .footer-copy {
-      font-family: var(--font-ui);
-      font-size: 0.72rem;
-      color: rgba(96,120,152,0.5);
-      letter-spacing: 0.1em;
-    }
-
-    /* ============================================================
-       ANIMATIONS
-    ============================================================ */
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
-
-    /* Scroll reveal */
-    .reveal {
-      opacity: 0;
-      transform: translateY(40px);
-      transition: opacity 0.8s var(--transition), transform 0.8s var(--transition);
-    }
-
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .reveal-delay-1 { transition-delay: 0.1s; }
-    .reveal-delay-2 { transition-delay: 0.2s; }
-    .reveal-delay-3 { transition-delay: 0.3s; }
-    .reveal-delay-4 { transition-delay: 0.4s; }
-    .reveal-delay-5 { transition-delay: 0.5s; }
-
-    /* ============================================================
-       TOAST NOTIFICATION
-    ============================================================ */
-    .toast {
-      position: fixed;
-      bottom: 32px;
-      right: 32px;
-      z-index: 9999;
-      padding: 14px 24px;
-      background: rgba(4,20,42,0.95);
-      border: 1px solid rgba(0,255,180,0.4);
-      border-radius: 6px;
-      font-family: var(--font-ui);
-      font-size: 0.85rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: var(--c-accent);
-      box-shadow: 0 0 30px rgba(0,255,180,0.2), 0 8px 30px rgba(0,0,0,0.5);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transform: translateY(80px);
-      opacity: 0;
-      transition: transform 0.4s var(--transition), opacity 0.4s ease;
-      backdrop-filter: blur(10px);
-    }
-
-    .toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
-
-    .toast-icon { font-size: 1rem; }
-
-    /* ============================================================
-       MOBILE RESPONSIVE
-    ============================================================ */
-    @media (max-width: 900px) {
-      nav { padding: 0 24px; }
-      .nav-links { display: none; }
-      .hero-inner { grid-template-columns: 1fr; gap: 60px; padding-top: 100px; }
-      .logo-showcase { width: 280px; height: 280px; }
-      .logo-center { width: 150px; height: 150px; }
-      .hero-stats { flex-wrap: wrap; gap: 24px; }
-      .features-grid { grid-template-columns: 1fr; }
-      .download-layout { grid-template-columns: 1fr; gap: 48px; }
-      .credits-donations-grid { grid-template-columns: 1fr; }
-      .container { padding: 0 20px; }
-    }
-
-    /* ============================================================
-       SCROLLBAR
-    ============================================================ */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--c-bg); }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0,212,255,0.25);
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,0.5); }
-
-    /* ============================================================
-       DECORATIVE: HEX GRID DECO
-    ============================================================ */
-    .section-deco-corner {
-      position: absolute;
-      opacity: 0.08;
-      pointer-events: none;
-    }
-
-    .section-deco-corner-tl { top: 80px; left: 0; }
-    .section-deco-corner-br { bottom: 40px; right: 0; }
-
-    /* ============================================================
-       GLOW ORBS
-    ============================================================ */
-    .glow-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(80px);
-      pointer-events: none;
-      z-index: 0;
-      animation: orbDrift 12s ease-in-out infinite;
-    }
-
-    @keyframes orbDrift {
-      0%, 100% { transform: translate(0, 0); }
-      33%       { transform: translate(30px, -20px); }
-      66%       { transform: translate(-20px, 30px); }
-    }
-
-    /* ============================================================
-       DATA STREAM DECORATION
-    ============================================================ */
-    .data-stream {
-      position: absolute;
-      top: 0;
-      writing-mode: vertical-rl;
-      font-family: var(--font-title);
-      font-size: 0.55rem;
-      letter-spacing: 0.3em;
-      color: rgba(0,212,255,0.08);
-      animation: streamScroll 15s linear infinite;
-      user-select: none;
-      pointer-events: none;
-    }
-
-    .data-stream-left  { left: 20px; animation-delay: 0s; }
-    .data-stream-right { right: 20px; animation-delay: -7s; }
-
-    @keyframes streamScroll {
-      from { transform: translateY(-100%); }
-      to   { transform: translateY(100%); }
-    }
-
-    /* ============================================================
-       WAEVO STATS BAR (inside inicio)
-    ============================================================ */
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1px;
-      background: var(--c-border);
-      border: 1px solid var(--c-border);
-      border-radius: 8px;
-      overflow: hidden;
-      margin-top: 60px;
-    }
-
-    .stats-bar-item {
-      padding: 28px 20px;
-      background: var(--c-panel);
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-      transition: background 0.3s ease;
-    }
-
-    .stats-bar-item::before {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--c-cyan2), transparent);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .stats-bar-item:hover::before { opacity: 1; }
-
-    .stats-bar-num {
-      font-family: var(--font-title);
-      font-size: 2rem;
-      font-weight: 900;
-      color: var(--c-cyan);
-      text-shadow: 0 0 20px var(--c-glow);
-      display: block;
-    }
-
-    .stats-bar-label {
-      font-family: var(--font-ui);
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      margin-top: 6px;
-      display: block;
-    }
-
-    /* ============================================================
-       PRIVACY SECTION inside Inicio
-    ============================================================ */
-    .privacy-banner {
-      margin-top: 80px;
-      padding: 48px;
-      background: var(--c-panel);
-      border: 1px solid var(--c-border);
-      border-radius: 10px;
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 40px;
-      overflow: hidden;
-      position: relative;
-      backdrop-filter: blur(10px);
-    }
-
-    .privacy-banner::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(0,100,200,0.06) 0%, transparent 60%);
-    }
-
-    .privacy-icon-big {
-      width: 72px;
-      height: 72px;
-      background: rgba(0,212,255,0.08);
-      border: 1px solid rgba(0,212,255,0.2);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .privacy-icon-big svg {
-      width: 36px;
-      height: 36px;
-      color: var(--c-cyan);
-      filter: drop-shadow(0 0 8px var(--c-cyan));
-    }
-
-    .privacy-text h3 {
-      font-family: var(--font-title);
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: var(--c-white);
-      margin-bottom: 8px;
-      letter-spacing: 0.06em;
-    }
-
-    .privacy-text p {
-      font-size: 0.92rem;
-      font-weight: 300;
-      color: var(--c-text2);
-      line-height: 1.7;
-      max-width: 560px;
-    }
-
-    /* ============================================================
-       LOADING SCREEN
-    ============================================================ */
-    #loading-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 99998;
-      background: var(--c-bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 32px;
-      transition: opacity 0.6s ease, visibility 0.6s ease;
-    }
-
-    #loading-screen.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .loading-logo img {
-      height: 100px;
-      filter: drop-shadow(0 0 30px rgba(0,212,255,0.8));
-      animation: loadLogoSpin 1.5s ease-in-out;
-    }
-
-    @keyframes loadLogoSpin {
-      from { opacity: 0; transform: scale(0.5) rotate(-20deg); }
-      to   { opacity: 1; transform: scale(1) rotate(0deg); }
-    }
-
-    .loading-title {
-      font-family: var(--font-title);
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: 0.3em;
-      color: var(--c-white);
-      text-shadow: 0 0 30px rgba(0,212,255,0.6);
-    }
-
-    .loading-bar-wrap {
-      width: 240px;
-      height: 2px;
-      background: rgba(0,212,255,0.1);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    .loading-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--c-cyan3), var(--c-cyan));
-      border-radius: 2px;
-      box-shadow: 0 0 10px var(--c-cyan);
-      animation: loadBar 1.8s var(--transition) forwards;
-    }
-
-    @keyframes loadBar {
-      from { width: 0%; }
-      to   { width: 100%; }
-    }
-
-    .loading-text {
-      font-family: var(--font-ui);
-      font-size: 0.72rem;
-      letter-spacing: 0.4em;
-      text-transform: uppercase;
-      color: var(--c-text3);
-      animation: blinkText 1s ease infinite;
-    }
-
-    @keyframes blinkText {
-      0%, 100% { opacity: 0.4; }
-      50%       { opacity: 1; }
-    }
-
-    /* ============================================================
-       NOISE TEXTURE OVERLAY
-    ============================================================ */
-    .noise-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      opacity: 0.025;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-      background-size: 200px 200px;
-    }
-
-    /* ============================================================
-       NAV ACTIVE INDICATOR
-    ============================================================ */
-    .nav-indicator {
-      position: absolute;
-      bottom: -1px;
-      height: 2px;
-      background: var(--c-cyan);
-      box-shadow: 0 0 10px var(--c-cyan);
-      border-radius: 2px;
-      transition: left 0.4s var(--transition), width 0.4s var(--transition);
-    }
-
-    /* MOBILE NAV BUTTON */
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      border: 1px solid var(--c-border);
-      border-radius: 4px;
-      padding: 8px 12px;
-      cursor: none;
-      color: var(--c-cyan);
-    }
-
-    @media (max-width: 900px) {
-      .mobile-menu-btn { display: flex; }
-    }
-
-    /* ============================================================
-       EXTRA VISUAL: TERMINAL WINDOW (inside Inicio)
-    ============================================================ */
-    .terminal-window {
-      background: rgba(0,0,0,0.6);
-      border: 1px solid rgba(0,212,255,0.15);
-      border-radius: 8px;
-      overflow: hidden;
-      backdrop-filter: blur(10px);
-      margin-top: 60px;
-    }
-
-    .terminal-bar {
-      padding: 10px 16px;
-      background: rgba(0,212,255,0.04);
-      border-bottom: 1px solid rgba(0,212,255,0.1);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .terminal-dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .t-dot {
-      width: 10px; height: 10px;
-      border-radius: 50%;
-    }
-
-    .t-dot-1 { background: #ff5f57; }
-    .t-dot-2 { background: #febc2e; }
-    .t-dot-3 { background: #28c840; }
-
-    .terminal-title-text {
-      flex: 1;
-      text-align: center;
-      font-family: 'Courier New', monospace;
-      font-size: 0.72rem;
-      color: var(--c-text3);
-      letter-spacing: 0.1em;
-    }
-
-    .terminal-body {
-      padding: 24px;
-      font-family: 'Courier New', monospace;
-      font-size: 0.82rem;
-      line-height: 2;
-    }
-
-    .t-line { display: flex; align-items: flex-start; gap: 10px; }
-    .t-prompt { color: var(--c-cyan); flex-shrink: 0; }
-    .t-cmd    { color: var(--c-accent); }
-    .t-out    { color: rgba(200,230,255,0.7); margin-left: 20px; }
-    .t-cursor {
-      display: inline-block;
-      width: 8px;
-      height: 14px;
-      background: var(--c-cyan);
-      vertical-align: middle;
-      animation: cursorBlink 1s step-end infinite;
-      box-shadow: 0 0 8px var(--c-cyan);
-    }
-
-    @keyframes cursorBlink {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0; }
-    }
-
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070b18">
+<title>Waevo Hosting — Centro de Soporte</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M14 22l6 22 7-15 7 15 6-22' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #070b18;
+  --bg-2:      #0b1124;
+  --surface:   rgba(255, 255, 255, .045);
+  --surface-2: rgba(255, 255, 255, .075);
+  --stroke:    rgba(255, 255, 255, .10);
+  --stroke-2:  rgba(255, 255, 255, .18);
+  --text:      #eaf0ff;
+  --muted:     #8b96b8;
+  --brand-1:   #6366f1;
+  --brand-2:   #8b5cf6;
+  --brand-3:   #22d3ee;
+  --ok:        #22c55e;
+  --ok-2:      #4ade80;
+  --err:       #ef4444;
+  --radius:    18px;
+  --font:      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-d:    'Space Grotesk', var(--font);
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+body.grabbing, body.grabbing * { cursor: grabbing !important; user-select: none; }
+
+/* ============================================================
+   FONDO ANIMADO
+   ============================================================ */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #1b1a4d 0%, transparent 60%),
+    radial-gradient(900px 620px at 90% 110%, #0d3a4a 0%, transparent 62%),
+    linear-gradient(180deg, #070b18 0%, #060914 100%);
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: .5;
+  will-change: transform;
+}
+
+.blob.b1 {
+  width: 480px; height: 480px;
+  background: radial-gradient(circle, #6366f1 0%, transparent 68%);
+  top: -180px; left: -140px;
+  animation: drift1 22s ease-in-out infinite;
+}
+.blob.b2 {
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, #22d3ee 0%, transparent 68%);
+  bottom: -180px; right: -120px;
+  animation: drift2 26s ease-in-out infinite;
+}
+.blob.b3 {
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, #a855f7 0%, transparent 68%);
+  top: 45%; left: 55%;
+  opacity: .35;
+  animation: drift3 30s ease-in-out infinite;
+}
+
+@keyframes drift1 {
+  0%,100% { transform: translate(0,0) scale(1); }
+  50%     { transform: translate(90px, 70px) scale(1.18); }
+}
+@keyframes drift2 {
+  0%,100% { transform: translate(0,0) scale(1); }
+  50%     { transform: translate(-100px, -60px) scale(1.14); }
+}
+@keyframes drift3 {
+  0%,100% { transform: translate(-50%,-50%) scale(1); }
+  50%     { transform: translate(-30%,-70%) scale(1.22); }
+}
+
+/* rejilla sutil */
+.grid-overlay {
+  position: absolute;
+  inset: -50%;
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 72%);
+  animation: gridPan 40s linear infinite;
+}
+@keyframes gridPan {
+  from { transform: translate(0,0); }
+  to   { transform: translate(56px, 56px); }
+}
+
+/* partículas flotantes */
+.spark {
+  position: absolute;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: #b9c6ff;
+  opacity: .55;
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(0) scale(1);   opacity: 0; }
+  12%  { opacity: .7; }
+  88%  { opacity: .7; }
+  100% { transform: translateY(-110vh) scale(.2); opacity: 0; }
+}
+
+/* ============================================================
+   TARJETA PRINCIPAL
+   ============================================================ */
+.card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 430px;
+  background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.028));
+  border: 1px solid var(--stroke);
+  border-radius: 26px;
+  padding: 30px 26px 24px;
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow:
+    0 30px 70px -20px rgba(0, 0, 0, .75),
+    0 0 0 1px rgba(255,255,255,.03) inset,
+    0 1px 0 rgba(255,255,255,.10) inset;
+  animation: cardIn .85s cubic-bezier(.19, 1, .22, 1) both;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 27px;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(99,102,241,.55), transparent 40%, transparent 60%, rgba(34,211,238,.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+  opacity: .8;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(34px) scale(.94); filter: blur(8px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* ============================================================
+   CABECERA / MARCA
+   ============================================================ */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 24px;
+}
+
+.logo-wrap {
+  position: relative;
+  width: 46px; height: 46px;
+  flex: none;
+}
+
+.logo {
+  position: relative;
+  z-index: 2;
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-d);
+  font-weight: 700;
+  font-size: 22px;
+  color: #fff;
+  background: linear-gradient(140deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3));
+  box-shadow: 0 8px 22px -6px rgba(99,102,241,.75), inset 0 1px 0 rgba(255,255,255,.35);
+  animation: logoPulse 4s ease-in-out infinite;
+}
+@keyframes logoPulse {
+  0%,100% { box-shadow: 0 8px 22px -6px rgba(99,102,241,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+  50%     { box-shadow: 0 8px 34px -4px rgba(139,92,246,.95), inset 0 1px 0 rgba(255,255,255,.35); }
+}
+
+.logo-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(139,92,246,.55);
+  animation: ringPulse 3s ease-out infinite;
+}
+@keyframes ringPulse {
+  0%   { transform: scale(.85); opacity: .9; }
+  70%  { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+.brand-text h1 {
+  font-family: var(--font-d);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  line-height: 1.2;
+}
+.brand-text span {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: .3px;
+}
+
+.brand-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--ok-2);
+  background: rgba(34,197,94,.10);
+  border: 1px solid rgba(34,197,94,.28);
+  padding: 5px 9px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.brand-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--ok-2);
+  box-shadow: 0 0 8px var(--ok-2);
+  animation: dotBlink 1.8s ease-in-out infinite;
+}
+@keyframes dotBlink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* ============================================================
+   PANEL DE VERIFICACIÓN
+   ============================================================ */
+.panel {
+  transition: opacity .38s ease, transform .38s ease;
+}
+.panel.hide {
+  opacity: 0;
+  transform: translateY(-12px) scale(.97);
+  pointer-events: none;
+}
+
+.panel h2 {
+  font-family: var(--font-d);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -.3px;
+  margin-bottom: 6px;
+}
+
+.panel .desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+/* ---------- Puzle ---------- */
+.puzzle {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 340 / 218;
+  border-radius: 14px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: 0 12px 30px -12px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.05);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+
+.puzzle.solved {
+  border-color: rgba(34,197,94,.75);
+  box-shadow: 0 0 0 3px rgba(34,197,94,.18), 0 0 40px -6px rgba(34,197,94,.7);
+  transition: box-shadow .45s ease, border-color .45s ease;
+}
+
+.puzzle.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+
+/* hueco */
+.hole {
+  position: absolute;
+  border-radius: 9px;
+  filter: brightness(.30) saturate(.55) blur(.4px);
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,.55),
+    inset 0 8px 22px rgba(0,0,0,.85);
+  z-index: 2;
+  transition: box-shadow .4s ease;
+}
+.puzzle.solved .hole {
+  box-shadow:
+    inset 0 0 0 2px rgba(74,222,128,.95),
+    inset 0 0 22px rgba(34,197,94,.55);
+}
+
+/* pieza */
+.piece {
+  position: absolute;
+  left: 0;
+  border-radius: 9px;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  box-shadow:
+    0 6px 18px rgba(0,0,0,.65),
+    0 0 0 2px rgba(255,255,255,.92) inset,
+    0 0 18px rgba(139,92,246,.55);
+  will-change: left;
+}
+.piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: linear-gradient(150deg, rgba(255,255,255,.35), transparent 45%, rgba(255,255,255,.12));
+  pointer-events: none;
+}
+.piece.dragging { cursor: grabbing; box-shadow: 0 10px 26px rgba(0,0,0,.7), 0 0 0 2px #fff inset, 0 0 26px rgba(139,92,246,.9); }
+
+.puzzle.solved .piece {
+  box-shadow:
+    0 6px 20px rgba(0,0,0,.6),
+    0 0 0 2px rgba(74,222,128,.95) inset,
+    0 0 26px rgba(34,197,94,.9);
+}
+
+/* línea de escaneo */
+.scan {
+  position: absolute;
+  left: 0; right: 0;
+  height: 90px;
+  top: -90px;
+  background: linear-gradient(180deg, transparent, rgba(139,92,246,.35) 55%, rgba(34,211,238,.55) 88%, transparent);
+  opacity: .55;
+  z-index: 4;
+  pointer-events: none;
+  animation: scanMove 3.4s cubic-bezier(.45,0,.55,1) infinite;
+  mix-blend-mode: screen;
+}
+@keyframes scanMove {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%  { opacity: .65; }
+  85%  { opacity: .65; }
+  100% { transform: translateY(320px); opacity: 0; }
+}
+.puzzle.solved .scan { animation: none; opacity: 0; transition: opacity .3s; }
+
+/* destello de acierto */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(74,222,128,.85), transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.flash.go { animation: flashGo .65s ease-out forwards; }
+@keyframes flashGo {
+  0%   { opacity: 0; transform: scale(.4); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* ---------- Slider ---------- */
+.track {
+  position: relative;
+  margin-top: 16px;
+  height: 50px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.055);
+  border: 1px solid var(--stroke);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color .3s, background .3s, box-shadow .3s;
+}
+.track.active { border-color: rgba(139,92,246,.6); box-shadow: 0 0 0 3px rgba(139,92,246,.13); }
+.track.ok {
+  border-color: rgba(34,197,94,.6);
+  background: rgba(34,197,94,.09);
+  box-shadow: 0 0 0 3px rgba(34,197,94,.13);
+}
+.track.error { animation: shake .45s both; border-color: rgba(239,68,68,.65); }
+
+.track-fill {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(99,102,241,.55), rgba(139,92,246,.75), rgba(34,211,238,.75));
+  border-radius: 14px 0 0 14px;
+  transition: width .06s linear;
+  pointer-events: none;
+}
+.track.ok .track-fill {
+  background: linear-gradient(90deg, rgba(34,197,94,.55), rgba(74,222,128,.85));
+}
+
+.track-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .2px;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color .3s, opacity .3s;
+  padding-left: 46px;
+}
+.track.active .track-label { opacity: 0; }
+.track.ok .track-label { color: var(--ok-2); opacity: 1; padding-left: 0; }
+.track-label.shimmer {
+  background: linear-gradient(100deg, var(--muted) 35%, #ffffff 50%, var(--muted) 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmerText 2.6s linear infinite;
+}
+@keyframes shimmerText {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.handle {
+  position: absolute;
+  top: 4px; left: 0;
+  width: 46px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(150deg, var(--brand-1), var(--brand-2));
+  box-shadow: 0 5px 16px -3px rgba(99,102,241,.85), inset 0 1px 0 rgba(255,255,255,.35);
+  cursor: grab;
+  z-index: 3;
+  touch-action: none;
+  transition: box-shadow .2s, transform .2s;
+}
+.handle:hover { box-shadow: 0 6px 22px -2px rgba(139,92,246,1), inset 0 1px 0 rgba(255,255,255,.4); }
+.handle.dragging { cursor: grabbing; transform: scale(.97); }
+.handle svg { width: 20px; height: 20px; }
+
+.track.ok .handle {
+  background: linear-gradient(150deg, #16a34a, #22c55e);
+  box-shadow: 0 5px 18px -3px rgba(34,197,94,.9), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ---------- Pie del captcha ---------- */
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  font-size: 11px;
+  color: var(--muted);
+}
+.meta .shield { display: flex; align-items: center; gap: 6px; }
+.meta .shield svg { width: 13px; height: 13px; opacity: .8; }
+
+.refresh {
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--stroke);
+  background: rgba(255,255,255,.045);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .25s ease;
+}
+.refresh:hover {
+  color: #fff;
+  background: rgba(255,255,255,.1);
+  border-color: var(--stroke-2);
+  transform: rotate(90deg);
+}
+.refresh:active { transform: rotate(180deg) scale(.92); }
+.refresh svg { width: 14px; height: 14px; }
+
+/* ============================================================
+   PANTALLA DE ÉXITO
+   ============================================================ */
+.success {
+  display: none;
+  text-align: center;
+  padding: 6px 0 2px;
+}
+.success.show {
+  display: block;
+  animation: successIn .6s cubic-bezier(.19,1,.22,1) both;
+}
+@keyframes successIn {
+  from { opacity: 0; transform: translateY(18px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+.check-wrap {
+  position: relative;
+  width: 92px; height: 92px;
+  margin: 0 auto 18px;
+}
+.check-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34,197,94,.42), transparent 68%);
+  animation: haloPulse 2s ease-out infinite;
+}
+@keyframes haloPulse {
+  0%   { transform: scale(.8); opacity: .9; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.checkmark { width: 92px; height: 92px; display: block; position: relative; z-index: 2; }
+.checkmark .circle {
+  stroke: var(--ok-2);
+  stroke-width: 3;
+  fill: rgba(34,197,94,.10);
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: drawCircle .7s cubic-bezier(.65,0,.45,1) forwards;
+}
+.checkmark .tick {
+  stroke: var(--ok-2);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: drawTick .4s cubic-bezier(.65,0,.45,1) .55s forwards;
+}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+@keyframes drawTick   { to { stroke-dashoffset: 0; } }
+
+.success h2 {
+  font-family: var(--font-d);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.4px;
+  margin-bottom: 8px;
+  background: linear-gradient(100deg, #ffffff, #86efac 55%, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.success p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+
+/* barra de progreso */
+.progress {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2) 45%, var(--brand-3));
+  box-shadow: 0 0 14px rgba(139,92,246,.9);
+  position: relative;
+  transition: width .1s linear;
+}
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+  animation: barShine 1.3s linear infinite;
+}
+@keyframes barShine {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+.redirect-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbd5ff;
+  margin-bottom: 6px;
+}
+.spinner {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(139,92,246,.25);
+  border-top-color: var(--brand-3);
+  border-right-color: var(--brand-2);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.dots i {
+  font-style: normal;
+  animation: dotPop 1.3s infinite;
+  display: inline-block;
+}
+.dots i:nth-child(2) { animation-delay: .18s; }
+.dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes dotPop {
+  0%, 60%, 100% { opacity: .18; transform: translateY(0); }
+  30%           { opacity: 1;   transform: translateY(-3px); }
+}
+
+.pct {
+  font-family: var(--font-d);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1.2px;
+  margin-top: 10px;
+}
+
+.target-url {
+  margin-top: 16px;
+  font-size: 10.5px;
+  letter-spacing: .3px;
+  color: rgba(139,150,184,.65);
+  word-break: break-all;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.manual {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.manual a {
+  color: #93c5fd;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(147,197,253,.45);
+  transition: color .2s, border-color .2s;
+}
+.manual a:hover { color: #fff; border-color: #fff; }
+
+/* ============================================================
+   CONFETI
+   ============================================================ */
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; overflow: hidden; }
+.confetto {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  will-change: transform, opacity;
+  animation: confFall linear forwards;
+}
+@keyframes confFall {
+  0%   { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx), 108vh, 0) rotate(var(--rot)); opacity: 0; }
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.foot {
+  position: relative;
+  z-index: 2;
+  margin-top: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: rgba(139,150,184,.55);
+  letter-spacing: .3px;
+}
+.foot span { color: rgba(139,150,184,.85); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 420px) {
+  .card { padding: 24px 18px 18px; border-radius: 22px; }
+  .panel h2 { font-size: 17px; }
+  .brand-text h1 { font-size: 15.5px; }
+  .brand-badge { display: none; }
+  .success h2 { font-size: 18px; }
+  .check-wrap, .checkmark { width: 78px; height: 78px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
 </head>
 <body>
 
-  <!-- LOADING SCREEN -->
-  <div id="loading-screen">
-    <div class="loading-logo">
-      <img src="/mnt/user-data/uploads/IMG_0813.png" alt="Waevo" onerror="this.src='data:image/svg+xml,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 100 100&quot;><text y=&quot;.9em&quot; font-size=&quot;90&quot;>🌐</text></svg>'"/>
-    </div>
-    <div class="loading-title">WAEVO</div>
-    <div class="loading-bar-wrap">
-      <div class="loading-bar-fill"></div>
-    </div>
-    <div class="loading-text">Inicializando sistema...</div>
-  </div>
-
-  <!-- CUSTOM CURSOR -->
-  <div id="cursor-outer"></div>
-  <div id="cursor-inner"></div>
-
-  <!-- TOAST -->
-  <div class="toast" id="toast">
-    <span class="toast-icon">✓</span>
-    <span id="toast-msg">Copiado al portapapeles</span>
-  </div>
-
-  <!-- CANVAS BACKGROUND -->
-  <canvas id="particle-canvas"></canvas>
+<!-- ================= FONDO ================= -->
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
   <div class="grid-overlay"></div>
-  <div class="scanlines"></div>
-  <div class="noise-overlay"></div>
+  <div id="sparks"></div>
+</div>
 
-  <!-- DATA STREAMS -->
-  <div class="data-stream data-stream-left">
-    01001000 10101010 00110011 11001100 01010101 10100101 00001111
-  </div>
-  <div class="data-stream data-stream-right">
-    WAEVO://SECURE.NET 0xDEADBEEF 11010101 00111000 10110011 01010101
-  </div>
+<!-- ================= TARJETA ================= -->
+<main class="card" id="card">
 
-  <!-- SITE WRAPPER -->
-  <div class="site-wrapper">
+  <header class="brand">
+    <div class="logo-wrap">
+      <div class="logo">W</div>
+      <div class="logo-ring"></div>
+    </div>
+    <div class="brand-text">
+      <h1>Waevo Hosting</h1>
+      <span>Centro de soporte</span>
+    </div>
+    <div class="brand-badge">Seguro</div>
+  </header>
 
-    <!-- NAVBAR -->
-    <nav id="navbar">
-      <a href="#inicio" class="nav-logo">
-        <img
-          src="/mnt/user-data/uploads/IMG_0813.png"
-          alt="Waevo Logo"
-          onerror="this.style.display='none'"
-        />
-        <span class="nav-logo-text">WAEVO</span>
-      </a>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#inicio" class="active" data-section="inicio">Inicio</a></li>
-        <li><a href="#descargas" data-section="descargas">Descargas</a></li>
-        <li><a href="#donaciones" data-section="donaciones">Donaciones &amp; Créditos</a></li>
-      </ul>
-      <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
-    </nav>
+  <!-- ---------- PANEL CAPTCHA ---------- -->
+  <section class="panel" id="panel">
+    <h2>Verificación de seguridad</h2>
+    <p class="desc">Desliza la pieza hasta encajarla en su hueco para confirmar que no eres un robot.</p>
 
-    <!-- ====================================================
-         SECCIÓN 1: INICIO
-    ==================================================== -->
-    <section id="inicio">
-      <!-- Glow orbs -->
-      <div class="glow-orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(0,100,200,0.12),transparent 70%);top:-100px;right:-100px;"></div>
-      <div class="glow-orb" style="width:400px;height:400px;background:radial-gradient(circle,rgba(0,60,150,0.1),transparent 70%);bottom:100px;left:-80px;animation-delay:-6s;"></div>
+    <div class="puzzle" id="puzzle">
+      <div class="hole"  id="hole"></div>
+      <div class="piece" id="piece"></div>
+      <div class="scan"></div>
+      <div class="flash" id="flash"></div>
+    </div>
 
-      <div class="container">
-        <div class="hero-inner">
-
-          <!-- Left: Content -->
-          <div class="hero-content">
-            <div class="hero-badge">
-              <div class="hero-badge-dot"></div>
-              Versión 2.0 Disponible
-            </div>
-
-            <h1 class="hero-title glitch" data-text="WAEVO">WAEVO</h1>
-
-            <p class="hero-subtitle-tag">Futuristic Web Browser</p>
-
-            <p class="hero-description">
-              <strong>Waevo</strong> es un navegador privado con muchas funciones y muchas personalizaciones. Con sus actualizaciones puedes decorar tu propio navegador a tu gusto con todas tus opciones. <strong>Busca libremente con libertad</strong> cuando quieras, sin restricciones, sin compromisos — tú controlas tu experiencia.
-            </p>
-
-            <div class="hero-stats">
-              <div class="hero-stat">
-                <div class="stat-number">100%</div>
-                <div class="stat-label">Privado</div>
-              </div>
-              <div class="hero-stat">
-                <div class="stat-number">∞</div>
-                <div class="stat-label">Personalización</div>
-              </div>
-              <div class="hero-stat">
-                <div class="stat-number">0</div>
-                <div class="stat-label">Restricciones</div>
-              </div>
-            </div>
-
-            <div class="hero-cta">
-              <a href="#descargas" class="btn btn-primary">
-                <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                  <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                </svg>
-                Descargar Ahora
-              </a>
-              <a href="#donaciones" class="btn btn-secondary">
-                Ver Créditos
-              </a>
-            </div>
-          </div>
-
-          <!-- Right: Logo Visual -->
-          <div class="hero-visual">
-            <div class="logo-showcase">
-              <!-- Rings -->
-              <div class="ring"></div>
-              <div class="ring"></div>
-              <div class="ring"></div>
-
-              <!-- Corner decorations -->
-              <div class="ring-corners">
-                <div class="corner corner-tl"></div>
-                <div class="corner corner-tr"></div>
-                <div class="corner corner-bl"></div>
-                <div class="corner corner-br"></div>
-              </div>
-
-              <!-- Logo -->
-              <div class="logo-center">
-                <img
-                  src="/mnt/user-data/uploads/IMG_0813.png"
-                  alt="Waevo Browser Logo"
-                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 200 200&quot;%3E%3Ccircle cx=&quot;100&quot; cy=&quot;100&quot; r=&quot;90&quot; fill=&quot;none&quot; stroke=&quot;%2300d4ff&quot; stroke-width=&quot;4&quot;/%3E%3Ctext x=&quot;50%25&quot; y=&quot;55%25&quot; text-anchor=&quot;middle&quot; fill=&quot;%2300d4ff&quot; font-family=&quot;Arial&quot; font-size=&quot;48&quot; font-weight=&quot;bold&quot;%3EW%3C/text%3E%3C/svg%3E'"
-                />
-              </div>
-
-              <div class="logo-glow-pool"></div>
-
-              <!-- Hex tags -->
-              <div class="hex-tag hex-tag-1">0xWAEVO_v2.0</div>
-              <div class="hex-tag hex-tag-2">PRIVACY://SECURE</div>
-            </div>
-          </div>
-
-        </div><!-- /hero-inner -->
-
-        <!-- Stats bar -->
-        <div class="stats-bar reveal">
-          <div class="stats-bar-item">
-            <span class="stats-bar-num" data-count="256">0</span>
-            <span class="stats-bar-label">Temas Disponibles</span>
-          </div>
-          <div class="stats-bar-item">
-            <span class="stats-bar-num" data-count="50">0</span>
-            <span class="stats-bar-label">Extensiones</span>
-          </div>
-          <div class="stats-bar-item">
-            <span class="stats-bar-num">AES-256</span>
-            <span class="stats-bar-label">Encriptación</span>
-          </div>
-          <div class="stats-bar-item">
-            <span class="stats-bar-num">24/7</span>
-            <span class="stats-bar-label">Soporte</span>
-          </div>
-        </div>
-
-        <!-- Features grid -->
-        <div class="features-grid">
-
-          <div class="feature-card reveal reveal-delay-1">
-            <div class="feature-number">01</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-              </svg>
-            </div>
-            <div class="feature-title">Privacidad Total</div>
-            <div class="feature-text">Sin rastros, sin historial compartido, sin rastreo de anunciantes. Tu actividad es tuya y solo tuya. Navegación cifrada de extremo a extremo.</div>
-          </div>
-
-          <div class="feature-card reveal reveal-delay-2">
-            <div class="feature-number">02</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
-              </svg>
-            </div>
-            <div class="feature-title">Personalización</div>
-            <div class="feature-text">Decora tu navegador a tu gusto con temas, colores, fuentes y layouts únicos. Miles de combinaciones posibles para crear tu espacio perfecto.</div>
-          </div>
-
-          <div class="feature-card reveal reveal-delay-3">
-            <div class="feature-number">03</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-              </svg>
-            </div>
-            <div class="feature-title">Actualizaciones</div>
-            <div class="feature-text">Mejoras constantes y nuevas funciones añadidas regularmente. El navegador evoluciona contigo, siempre a la vanguardia de la tecnología web.</div>
-          </div>
-
-          <div class="feature-card reveal reveal-delay-1">
-            <div class="feature-number">04</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/>
-              </svg>
-            </div>
-            <div class="feature-title">Libre Acceso</div>
-            <div class="feature-text">Accede a cualquier contenido sin bloqueos geográficos ni restricciones. Internet sin fronteras, tal como fue diseñado originalmente.</div>
-          </div>
-
-          <div class="feature-card reveal reveal-delay-2">
-            <div class="feature-number">05</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
-              </svg>
-            </div>
-            <div class="feature-title">Multi-Perfil</div>
-            <div class="feature-text">Crea múltiples perfiles separados para trabajo, ocio y más. Cada perfil con su propia identidad, configuración y preferencias independientes.</div>
-          </div>
-
-          <div class="feature-card reveal reveal-delay-3">
-            <div class="feature-number">06</div>
-            <div class="feature-icon">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-              </svg>
-            </div>
-            <div class="feature-title">IA Integrada</div>
-            <div class="feature-text">Asistencia inteligente integrada directamente en tu experiencia de navegación. Búsquedas mejoradas, resúmenes automáticos y mucho más.</div>
-          </div>
-
-        </div><!-- /features-grid -->
-
-        <!-- Privacy banner -->
-        <div class="privacy-banner reveal">
-          <div class="privacy-icon-big">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-              <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-            </svg>
-          </div>
-          <div class="privacy-text">
-            <h3>Tu Privacidad es Nuestra Prioridad</h3>
-            <p>Waevo fue creado con la filosofía de que navegar por internet es un derecho fundamental. Sin datos vendidos, sin publicidad invasiva, sin perfiles de usuario compartidos. Cada sesión comienza limpia y termina limpia.</p>
-          </div>
-          <a href="#descargas" class="btn btn-primary">
-            Empezar Gratis
-          </a>
-        </div>
-
-        <!-- Terminal showcase -->
-        <div class="terminal-window reveal" style="margin-bottom: 40px;">
-          <div class="terminal-bar">
-            <div class="terminal-dots">
-              <div class="t-dot t-dot-1"></div>
-              <div class="t-dot t-dot-2"></div>
-              <div class="t-dot t-dot-3"></div>
-            </div>
-            <div class="terminal-title-text">waevo@system:~</div>
-          </div>
-          <div class="terminal-body">
-            <div class="t-line"><span class="t-prompt">waevo@sys $</span> <span class="t-cmd">init browser --privacy=max --theme=cyberpunk</span></div>
-            <div class="t-line"><span class="t-out">▶ Cargando módulos de privacidad... [OK]</span></div>
-            <div class="t-line"><span class="t-out">▶ Activando encriptación AES-256... [OK]</span></div>
-            <div class="t-line"><span class="t-out">▶ Bloqueando rastreadores... [DONE — 47 bloqueados]</span></div>
-            <div class="t-line"><span class="t-out">▶ Aplicando tema: Neon Cyberpunk... [OK]</span></div>
-            <div class="t-line"><span class="t-prompt">waevo@sys $</span> <span class="t-cmd">status</span></div>
-            <div class="t-line"><span class="t-out">✓ WAEVO v2.0 operativo — Navegación segura activada</span></div>
-            <div class="t-line"><span class="t-prompt">waevo@sys $</span> <span class="t-cursor"></span></div>
-          </div>
-        </div>
-
-      </div><!-- /container -->
-
-      <!-- Marquee -->
-      <div class="marquee-wrap">
-        <div class="marquee-inner">
-          <div class="marquee-item"><div class="marquee-dot"></div> PRIVACIDAD TOTAL</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> LIBRE NAVEGACIÓN</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> PERSONALIZACIÓN AVANZADA</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> ACTUALIZACIONES CONSTANTES</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> ENCRIPTACIÓN AES-256</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> SIN RASTREO</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> MULTI-PERFIL</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> IA INTEGRADA</div>
-          <!-- Duplicate for seamless loop -->
-          <div class="marquee-item"><div class="marquee-dot"></div> PRIVACIDAD TOTAL</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> LIBRE NAVEGACIÓN</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> PERSONALIZACIÓN AVANZADA</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> ACTUALIZACIONES CONSTANTES</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> ENCRIPTACIÓN AES-256</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> SIN RASTREO</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> MULTI-PERFIL</div>
-          <div class="marquee-item"><div class="marquee-dot"></div> IA INTEGRADA</div>
-        </div>
+    <div class="track" id="track">
+      <div class="track-fill" id="fill"></div>
+      <div class="track-label shimmer" id="trackLabel">Desliza para verificar</div>
+      <div class="handle" id="handle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h13M13 6l6 6-6 6"/>
+        </svg>
       </div>
+    </div>
 
-    </section><!-- /inicio -->
+    <div class="meta">
+      <span class="shield">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Protegido por Waevo Shield
+      </span>
+      <button class="refresh" id="refresh" aria-label="Generar nuevo puzle" title="Nuevo puzle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+      </button>
+    </div>
+  </section>
 
+  <!-- ---------- PANEL ÉXITO ---------- -->
+  <section class="success" id="success">
+    <div class="check-wrap">
+      <div class="check-halo"></div>
+      <svg class="checkmark" viewBox="0 0 52 52">
+        <circle class="circle" cx="26" cy="26" r="24"/>
+        <path class="tick" d="M14.5 27.2l7.6 7.6L37.8 19"/>
+      </svg>
+    </div>
 
-    <!-- ====================================================
-         SECCIÓN 2: DESCARGAS
-    ==================================================== -->
-    <section id="descargas">
-      <div class="glow-orb" style="width:600px;height:400px;background:radial-gradient(ellipse,rgba(0,80,180,0.09),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+    <h2>Verificación completada</h2>
+    <p>Acceso concedido. Estamos preparando tu sesión segura.</p>
 
-      <div class="container">
-        <div class="section-title-wrap reveal">
-          <div class="section-eyebrow">Descargar</div>
-          <h2 class="section-heading">Obtén <span class="highlight">Waevo</span> Ahora</h2>
-          <div class="section-divider"></div>
-        </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
 
-        <div class="download-layout">
+    <div class="redirect-line">
+      <span class="spinner"></span>
+      <span>Redirigiendo</span>
+      <span class="dots"><i>.</i><i>.</i><i>.</i></span>
+    </div>
 
-          <!-- Download card -->
-          <div class="download-card reveal">
-            <div class="card-corner card-corner-tl"></div>
-            <div class="card-corner card-corner-tr"></div>
-            <div class="card-corner card-corner-bl"></div>
-            <div class="card-corner card-corner-br"></div>
+    <div class="pct" id="pct">0%</div>
 
-            <div class="linkvertise-block">
+    <div class="target-url">incadd.waevohosting.es/#/survey/288/123/8YNBw/survey</div>
 
-              <!-- Linkvertise Logo Block -->
-              <div class="linkvertise-logo-wrap">
-                <div class="linkvertise-logo-icon">
-                  <!-- Linkvertise custom SVG logo -->
-                  <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="100" height="100" rx="20" fill="#1a1a2e"/>
-                    <rect x="2" y="2" width="96" height="96" rx="18" stroke="url(#lvGrad)" stroke-width="2"/>
-                    <!-- L shape -->
-                    <rect x="22" y="20" width="12" height="48" rx="4" fill="url(#lvGrad)"/>
-                    <rect x="22" y="56" width="32" height="12" rx="4" fill="url(#lvGrad)"/>
-                    <!-- V shape -->
-                    <path d="M58 20 L68 56 L78 20" stroke="url(#lvGrad2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    <!-- Glow dots -->
-                    <circle cx="50" cy="82" r="4" fill="#00d4ff" opacity="0.6"/>
-                    <defs>
-                      <linearGradient id="lvGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#0080ff"/>
-                        <stop offset="100%" stop-color="#00d4ff"/>
-                      </linearGradient>
-                      <linearGradient id="lvGrad2" x1="58" y1="20" x2="78" y2="56" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#00d4ff"/>
-                        <stop offset="100%" stop-color="#0055cc"/>
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-                <div class="linkvertise-name">Linkvertise</div>
-                <div class="linkvertise-tagline">Plataforma de distribución segura</div>
-              </div>
+    <div class="manual">
+      ¿No ocurre nada? <a href="https://incadd.waevohosting.es/#/survey/288/123/8YNBw/survey" id="manualLink">Continúa manualmente</a>
+    </div>
+  </section>
 
-              <div class="download-divider"></div>
+</main>
 
-              <div class="download-meta">
-                <div class="download-meta-item">
-                  <div class="download-meta-dot"></div>
-                  Verificado
-                </div>
-                <div class="download-meta-item">
-                  <div class="download-meta-dot"></div>
-                  Sin virus
-                </div>
-                <div class="download-meta-item">
-                  <div class="download-meta-dot"></div>
-                  Gratis
-                </div>
-              </div>
+<div class="foot">© <span id="year"></span> Waevo Hosting · Todos los derechos reservados</div>
 
-              <a
-                href="https://link-center.net/1397042/7ee6tlRulxcS"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-download"
-              >
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                  <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                </svg>
-                DOWNLOAD NOW
-              </a>
+<div id="confetti" aria-hidden="true"></div>
 
-              <div class="version-badge">
-                <span>●</span>
-                WAEVO v2.0 — Build 2025
-              </div>
+<script>
+/* ============================================================
+   CONFIGURACIÓN
+   ============================================================ */
+const REDIRECT_URL = 'https://incadd.waevohosting.es/#/survey/288/123/8YNBw/survey';
 
-            </div>
-          </div>
+/* ============================================================
+   REFERENCIAS DOM
+   ============================================================ */
+const puzzle     = document.getElementById('puzzle');
+const hole       = document.getElementById('hole');
+const piece      = document.getElementById('piece');
+const flash      = document.getElementById('flash');
+const track      = document.getElementById('track');
+const fill       = document.getElementById('fill');
+const handle     = document.getElementById('handle');
+const trackLabel = document.getElementById('trackLabel');
+const refreshBtn = document.getElementById('refresh');
+const panel      = document.getElementById('panel');
+const successBox = document.getElementById('success');
+const progressBar= document.getElementById('progressBar');
+const pctLabel   = document.getElementById('pct');
 
-          <!-- Info panel -->
-          <div class="download-info reveal reveal-delay-2">
-            <div class="download-info-title">
-              El Navegador del <span>Futuro</span><br/>Ya Está Aquí
-            </div>
+/* ============================================================
+   ESTADO DEL PUZLE
+   ============================================================ */
+let puzzleW = 0, puzzleH = 0, pieceSize = 0;
+let holeX = 0, holeY = 0;
+let pieceX = 0, maxPieceX = 0, maxHandleX = 0;
+let tolerance = 9;
+let locked = false;
 
-            <p class="download-info-desc">
-              Descarga Waevo de forma gratuita a través de Linkvertise, nuestra plataforma de distribución verificada. El proceso es rápido, seguro y totalmente libre de malware.
-            </p>
+let dragging = false;
+let dragMode = null;          // 'handle' | 'piece'
+let dragStartClientX = 0;
+let dragStartPieceX = 0;
+let handleGrabOffset = 0;
 
-            <ul class="download-features-list">
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Descarga completamente gratuita, sin suscripciones ocultas
-              </li>
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Instalación sencilla en menos de 2 minutos
-              </li>
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Compatible con Windows, Mac y Linux
-              </li>
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Actualizaciones automáticas incluidas para siempre
-              </li>
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Soporte de la comunidad activa de Waevo 24/7
-              </li>
-              <li>
-                <div class="dl-check">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
-                </div>
-                Sin publicidad, sin rastreo, sin compromisos
-              </li>
-            </ul>
+/* ============================================================
+   GENERADOR DE IMAGEN (SVG inline → data URI)
+   ============================================================ */
+function makeBackground(W, H) {
+  let dots = '';
+  for (let i = 0; i < 22; i++) {
+    const rx = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453 % 1);
+    const ry = Math.abs(Math.sin((i + 1) * 78.2330) * 12543.1230 % 1);
+    const x  = (rx * W).toFixed(1);
+    const y  = (ry * H).toFixed(1);
+    const r  = (1.6 + (i % 4) * 0.9).toFixed(1);
+    dots += `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" opacity="0.30"/>`;
+  }
 
-            <!-- Mini steps -->
-            <div style="border:1px solid var(--c-border);border-radius:8px;overflow:hidden;">
-              <div style="padding:16px 20px;background:rgba(0,212,255,0.03);border-bottom:1px solid var(--c-border);">
-                <span style="font-family:var(--font-ui);font-size:0.72rem;font-weight:700;letter-spacing:0.25em;text-transform:uppercase;color:var(--c-text3);">Cómo instalar</span>
-              </div>
-              <div style="padding:20px;">
-                <div style="display:flex;flex-direction:column;gap:14px;">
-                  <div style="display:flex;align-items:center;gap:14px;">
-                    <div style="width:28px;height:28px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-title);font-size:0.72rem;font-weight:800;color:var(--c-cyan);flex-shrink:0;">1</div>
-                    <span style="font-size:0.88rem;color:var(--c-text2);font-weight:300;">Haz clic en el botón "Download Now"</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:14px;">
-                    <div style="width:28px;height:28px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-title);font-size:0.72rem;font-weight:800;color:var(--c-cyan);flex-shrink:0;">2</div>
-                    <span style="font-size:0.88rem;color:var(--c-text2);font-weight:300;">Completa la verificación en Linkvertise</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:14px;">
-                    <div style="width:28px;height:28px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-title);font-size:0.72rem;font-weight:800;color:var(--c-cyan);flex-shrink:0;">3</div>
-                    <span style="font-size:0.88rem;color:var(--c-text2);font-weight:300;">Descarga e instala Waevo en tu sistema</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:14px;">
-                    <div style="width:28px;height:28px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-title);font-size:0.72rem;font-weight:800;color:var(--c-cyan);flex-shrink:0;">4</div>
-                    <span style="font-size:0.88rem;color:var(--c-text2);font-weight:300;">¡Disfruta de la libertad de navegar con Waevo!</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="gA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#1e1b4b"/>
+      <stop offset="42%"  stop-color="#5b21b6"/>
+      <stop offset="78%"  stop-color="#0e7490"/>
+      <stop offset="100%" stop-color="#083344"/>
+    </linearGradient>
+    <radialGradient id="gB" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#a5f3fc" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#a5f3fc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gC" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#f0abfc" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#f0abfc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gD" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#67e8f9" stop-opacity="0"/>
+      <stop offset="50%"  stop-color="#67e8f9" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#67e8f9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
 
-          </div>
+  <rect width="${W}" height="${H}" fill="url(#gA)"/>
 
-        </div><!-- /download-layout -->
+  <circle cx="${W * 0.20}" cy="${H * 0.26}" r="${H * 0.52}" fill="url(#gB)"/>
+  <circle cx="${W * 0.84}" cy="${H * 0.80}" r="${H * 0.46}" fill="url(#gC)" opacity="0.85"/>
 
-      </div><!-- /container -->
-    </section><!-- /descargas -->
+  <path d="M0 ${H * 0.74} Q ${W * 0.24} ${H * 0.52} ${W * 0.50} ${H * 0.78} T ${W} ${H * 0.62} L ${W} ${H} L 0 ${H} Z"
+        fill="#ffffff" opacity="0.07"/>
+  <path d="M0 ${H * 0.58} Q ${W * 0.30} ${H * 0.36} ${W * 0.58} ${H * 0.60} T ${W} ${H * 0.44} L ${W} ${H} L 0 ${H} Z"
+        fill="#0f172a" opacity="0.38"/>
 
+  <path d="M0 ${H * 0.44} Q ${W * 0.28} ${H * 0.26} ${W * 0.56} ${H * 0.48} T ${W} ${H * 0.34}"
+        stroke="url(#gD)" stroke-width="2.2" fill="none" opacity="0.9"/>
 
-    <!-- ====================================================
-         SECCIÓN 3: DONACIONES Y CRÉDITOS
-    ==================================================== -->
-    <section id="donaciones">
-      <div class="glow-orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(0,60,130,0.1),transparent 70%);bottom:0;left:0;"></div>
-      <div class="glow-orb" style="width:400px;height:400px;background:radial-gradient(circle,rgba(0,80,160,0.08),transparent 70%);top:100px;right:100px;animation-delay:-4s;"></div>
+  <circle cx="${W * 0.68}" cy="${H * 0.30}" r="${H * 0.10}" fill="none" stroke="#e0f2fe" stroke-width="2" opacity="0.55"/>
+  <circle cx="${W * 0.68}" cy="${H * 0.30}" r="${H * 0.045}" fill="#e0f2fe" opacity="0.35"/>
 
-      <div class="container">
-        <div class="section-title-wrap reveal">
-          <div class="section-eyebrow">Créditos & Apoya</div>
-          <h2 class="section-heading">Donaciones <span class="highlight">&amp; Créditos</span></h2>
-          <div class="section-divider"></div>
-        </div>
+  <rect x="${W * 0.08}" y="${H * 0.62}" width="${W * 0.13}" height="${H * 0.055}" rx="3" fill="#ffffff" opacity="0.22"/>
+  <rect x="${W * 0.08}" y="${H * 0.70}" width="${W * 0.09}" height="${H * 0.055}" rx="3" fill="#ffffff" opacity="0.14"/>
 
-        <div class="credits-donations-grid">
+  ${dots}
+</svg>`;
 
-          <!-- ===== CREDITS PANEL ===== -->
-          <div class="credits-panel reveal">
-            <div class="panel-header">
-              <div class="panel-header-dot">
-                <div class="dot-red"></div>
-                <div class="dot-amber"></div>
-                <div class="dot-green"></div>
-              </div>
-              <div class="panel-title">equipo_waevo.json</div>
-            </div>
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
 
-            <div class="credits-list">
+/* ============================================================
+   INICIALIZACIÓN DEL PUZLE
+   ============================================================ */
+function initPuzzle() {
+  locked = false;
+  dragging = false;
 
-              <div class="credit-row">
-                <div class="credit-avatar">A</div>
-                <div>
-                  <div class="credit-name">Alex</div>
-                  <div class="credit-role">Developer</div>
-                </div>
-                <div class="credit-badge badge-dev">
-                  <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-                  Developer
-                </div>
-              </div>
+  puzzleW = puzzle.clientWidth;
+  puzzleH = puzzle.clientHeight;
+  if (!puzzleW || !puzzleH) return;
 
-              <div class="credit-row">
-                <div class="credit-avatar">A</div>
-                <div>
-                  <div class="credit-name">Alex</div>
-                  <div class="credit-role">Web Designer</div>
-                </div>
-                <div class="credit-badge badge-des">
-                  <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
-                  Designer
-                </div>
-              </div>
+  pieceSize = Math.round(puzzleW * 0.185);
+  maxPieceX = puzzleW - pieceSize;
 
-              <div class="credit-row">
-                <div class="credit-avatar" style="background:linear-gradient(135deg,#cc9900,#ffd700);box-shadow:0 0 20px rgba(255,215,0,0.4);">A</div>
-                <div>
-                  <div class="credit-name">Alex</div>
-                  <div class="credit-role">Owner &amp; Fundador</div>
-                </div>
-                <div class="credit-badge badge-own">
-                  <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                  Owner
-                </div>
-              </div>
+  const bg = makeBackground(puzzleW, puzzleH);
+  puzzle.style.backgroundImage = bg;
+  puzzle.style.backgroundSize  = `${puzzleW}px ${puzzleH}px`;
 
-            </div>
+  // Posición aleatoria del hueco
+  const minX = Math.round(puzzleW * 0.42);
+  const maxX = Math.round(puzzleW - pieceSize - puzzleW * 0.05);
+  holeX = Math.round(minX + Math.random() * Math.max(1, maxX - minX));
 
-            <!-- Code block -->
-            <div class="credits-code-block">
-              <div class="code-comment">// Waevo Team — Créditos Oficiales</div>
-              <div><span class="code-key">const</span> <span class="code-str">team</span> = {</div>
-              <div>&nbsp;&nbsp;<span class="code-key">developer</span>: <span class="code-val">"Alex"</span>,</div>
-              <div>&nbsp;&nbsp;<span class="code-key">webDesigner</span>: <span class="code-val">"Alex"</span>,</div>
-              <div>&nbsp;&nbsp;<span class="code-key">owner</span>: <span class="code-val">"Alex"</span>,</div>
-              <div>&nbsp;&nbsp;<span class="code-key">version</span>: <span class="code-val">"2.0.0"</span>,</div>
-              <div>&nbsp;&nbsp;<span class="code-key">license</span>: <span class="code-val">"MIT"</span>,</div>
-              <div>};</div>
-              <div class="code-comment">// Made with ♥ by Alex</div>
-            </div>
+  const minY = Math.round(puzzleH * 0.10);
+  const maxY = Math.round(puzzleH - pieceSize - puzzleH * 0.10);
+  holeY = Math.round(minY + Math.random() * Math.max(1, maxY - minY));
 
-          </div><!-- /credits-panel -->
+  // Aplicar geometría al hueco y a la pieza
+  [hole, piece].forEach(el => {
+    el.style.width  = pieceSize + 'px';
+    el.style.height = pieceSize + 'px';
+    el.style.backgroundImage    = bg;
+    el.style.backgroundSize     = `${puzzleW}px ${puzzleH}px`;
+    el.style.backgroundPosition = `${-holeX}px ${-holeY}px`;
+  });
 
-          <!-- ===== DONATIONS PANEL ===== -->
-          <div class="donations-panel reveal reveal-delay-2">
-            <div class="panel-header">
-              <div class="panel-header-dot">
-                <div class="dot-red"></div>
-                <div class="dot-amber"></div>
-                <div class="dot-green"></div>
-              </div>
-              <div class="panel-title">donaciones_waevo.json</div>
-            </div>
+  hole.style.left = holeX + 'px';
+  hole.style.top  = holeY + 'px';
+  piece.style.top = holeY + 'px';
 
-            <div class="donations-list">
+  tolerance = Math.max(5, pieceSize * 0.145);
 
-              <!-- PayPal -->
-              <div class="donation-row paypal">
-                <div class="crypto-logo paypal-logo-bg">
-                  <!-- PayPal SVG -->
-                  <svg viewBox="0 0 50 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M42.6 12.4C40.5 9.8 36.4 8.5 31 8.5H14.8c-.9 0-1.7.7-1.8 1.6L6.5 49.4c-.1.6.3 1.2.9 1.3h.3H17l2.6-16.5-.1.5c.2-1 1-1.7 1.9-1.7h4c7.7 0 13.7-3.1 15.5-12.2.1-.3.1-.6.1-.9.5 0 .5 0 0 0 .2-1.1 0-1.8-.4-2.5z" fill="#003087"/>
-                    <path d="M42.6 12.4C40.5 9.8 36.4 8.5 31 8.5H14.8c-.9 0-1.7.7-1.8 1.6L6.5 49.4c-.1.6.3 1.2.9 1.3h.3H17l2.6-16.5-.1.5c.2-1 1-1.7 1.9-1.7h4c7.7 0 13.7-3.1 15.5-12.2.1-.3.1-.6.2-.9 0 0 0 0 0 0 .2-1.1 0-1.8-.5-2.5z" fill="#0070e0"/>
-                    <path d="M20.8 22.2c.1-.7.5-1.3 1.1-1.6.3-.1.6-.2.9-.2h13.1c1.6 0 3 .1 4.3.4.4.1.8.2 1.1.3.4.1.7.3 1 .4.2.1.3.1.5.2.5 2.7 0 5.9-1.5 8.1-1.9 2.4-5.1 3.4-9.1 3.4h-2.3c-.9 0-1.7.7-1.9 1.7l-2.2 14H17l3.8-26.7z" fill="#003087"/>
-                  </svg>
-                </div>
-                <div class="donation-info">
-                  <div class="donation-label">PayPal</div>
-                  <a href="https://paypal.me/alexpaypal1270" target="_blank" rel="noopener noreferrer" class="donation-address paypal-link">
-                    paypal.me/alexpaypal1270
-                  </a>
-                </div>
-                <button class="btn-copy" onclick="copyText('https://paypal.me/alexpaypal1270', this)">
-                  <svg class="copy-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                  </svg>
-                  COPIAR
-                </button>
-              </div>
+  // Slider
+  maxHandleX = track.clientWidth - handle.offsetWidth;
+  pieceX = 0;
+  piece.style.transition = 'none';
+  handle.style.transition = 'none';
+  piece.style.left = '0px';
+  handle.style.left = '0px';
+  fill.style.width = '0%';
 
-              <!-- Bitcoin -->
-              <div class="donation-row bitcoin">
-                <div class="crypto-logo bitcoin-logo-bg">
-                  <!-- Bitcoin SVG -->
-                  <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="32" cy="32" r="30" fill="#f7931a" opacity="0.15"/>
-                    <path d="M43.7 29.1c.6-4-2.4-6.1-6.5-7.5l1.3-5.3-3.2-.8-1.3 5.2c-.8-.2-1.7-.4-2.5-.6l1.3-5.2-3.2-.8-1.3 5.3c-.7-.2-1.4-.3-2-.5l-4.4-1.1-.9 3.4s2.4.5 2.3.6c1.3.3 1.5 1.1 1.5 1.8l-1.5 6c.1 0 .2.1.4.1-.1 0-.2-.1-.4-.1l-2.2 8.6c-.2.4-.6 1-1.5.8.0.0-2.3-.6-2.3-.6l-1.6 3.7 4.2 1c.8.2 1.5.4 2.3.6l-1.4 5.4 3.2.8 1.3-5.3c.9.2 1.7.5 2.6.7l-1.3 5.3 3.2.8 1.4-5.4c5.5 1 9.7.6 11.4-4.4 1.4-4-.1-6.3-3-7.8 2.1-.5 3.7-1.9 4.1-4.7zm-7.4 10.4c-1 4-7.7 1.8-9.9 1.3l1.8-7c2.2.5 9.2 1.6 8.1 5.7zm1-10.5c-.9 3.6-6.5 1.8-8.3 1.3l1.6-6.4c1.8.5 7.6 1.3 6.7 5.1z" fill="#f7931a"/>
-                  </svg>
-                </div>
-                <div class="donation-info">
-                  <div class="donation-label">Bitcoin (BTC)</div>
-                  <div class="donation-address">bc1qxdhk08k2hw9uzjmtgugep7xj0l7nl48yn3xytq</div>
-                </div>
-                <button class="btn-copy" onclick="copyText('bc1qxdhk08k2hw9uzjmtgugep7xj0l7nl48yn3xytq', this)">
-                  <svg class="copy-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                  </svg>
-                  COPIAR
-                </button>
-              </div>
+  // Reset de clases
+  puzzle.classList.remove('solved');
+  track.classList.remove('ok', 'error', 'active');
+  trackLabel.textContent = 'Desliza para verificar';
+  trackLabel.classList.add('shimmer');
+}
 
-              <!-- Ethereum -->
-              <div class="donation-row eth">
-                <div class="crypto-logo eth-logo-bg">
-                  <!-- Ethereum SVG -->
-                  <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M32 8L14 32l18 11 18-11L32 8z" fill="#627eea" opacity="0.8"/>
-                    <path d="M32 8L14 32l18 11V8z" fill="#627eea" opacity="0.5"/>
-                    <path d="M32 46.4L14 35.2l18 20.8 18-20.8L32 46.4z" fill="#627eea" opacity="0.8"/>
-                    <path d="M32 46.4L14 35.2l18 6.4V46.4z" fill="#627eea" opacity="0.5"/>
-                  </svg>
-                </div>
-                <div class="donation-info">
-                  <div class="donation-label">Ethereum (ETH)</div>
-                  <div class="donation-address">0x53d825035281474dA18E256962d69c79CCe588e5</div>
-                </div>
-                <button class="btn-copy" onclick="copyText('0x53d825035281474dA18E256962d69c79CCe588e5', this)">
-                  <svg class="copy-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                  </svg>
-                  COPIAR
-                </button>
-              </div>
+/* ============================================================
+   MOVIMIENTO DE LA PIEZA
+   ============================================================ */
+function setPieceX(x, animate) {
+  pieceX = Math.max(0, Math.min(maxPieceX, x));
 
-            </div>
+  const t = animate ? 'left .32s cubic-bezier(.2,.85,.3,1)' : 'none';
+  piece.style.transition  = t;
+  handle.style.transition = t;
 
-            <div class="donation-note">
-              <span class="donation-note-icon">💛</span>
-              <span>Tu donación apoya el desarrollo continuo de Waevo y nos permite seguir añadiendo nuevas funciones, mejoras de privacidad y actualizaciones gratuitas para toda la comunidad. ¡Gracias por tu apoyo!</span>
-            </div>
+  piece.style.left = pieceX + 'px';
 
-          </div><!-- /donations-panel -->
+  const ratio = maxPieceX ? pieceX / maxPieceX : 0;
+  handle.style.left = (ratio * maxHandleX) + 'px';
+  fill.style.width  = (ratio * 100) + '%';
+}
 
-        </div><!-- /credits-donations-grid -->
+/* ============================================================
+   ARRASTRE (pieza + slider)
+   ============================================================ */
+function pointerDown(e, mode) {
+  if (locked || dragging) return;
+  e.preventDefault();
 
-        <!-- Thank you section -->
-        <div style="text-align:center;margin-top:80px;padding:60px 40px;background:var(--c-panel);border:1px solid var(--c-border);border-radius:10px;backdrop-filter:blur(10px);position:relative;overflow:hidden;" class="reveal">
-          <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,180,255,0.06),transparent 60%);pointer-events:none;"></div>
-          <div style="display:flex;justify-content:center;margin-bottom:28px;">
-            <img
-              src="/mnt/user-data/uploads/IMG_0813.png"
-              alt="Waevo"
-              style="height:70px;filter:drop-shadow(0 0 20px rgba(0,212,255,0.7));"
-              onerror="this.style.display='none'"
-            />
-          </div>
-          <h3 style="font-family:var(--font-title);font-size:1.8rem;font-weight:800;color:var(--c-white);letter-spacing:0.1em;margin-bottom:16px;text-shadow:0 0 30px rgba(0,212,255,0.3);">
-            GRACIAS POR USAR <span style="color:var(--c-cyan);">WAEVO</span>
-          </h3>
-          <p style="font-family:var(--font-body);font-size:1rem;font-weight:300;color:var(--c-text2);line-height:1.8;max-width:600px;margin:0 auto 32px;">
-            Waevo es un proyecto desarrollado con pasión por la privacidad y la libertad en internet. Cada descarga, cada donación y cada comentario nos motiva a seguir mejorando.
-          </p>
-          <a href="#descargas" class="btn btn-primary">
-            Descargar Waevo Gratis
-          </a>
-        </div>
+  dragging = true;
+  dragMode = mode;
+  dragStartClientX = e.clientX;
+  dragStartPieceX  = pieceX;
 
-      </div><!-- /container -->
-    </section><!-- /donaciones -->
+  piece.classList.add('dragging');
+  handle.classList.add('dragging');
+  track.classList.add('active');
+  document.body.classList.add('grabbing');
 
+  if (mode === 'handle') {
+    const hr = handle.getBoundingClientRect();
+    const onHandle = (e.target === handle || handle.contains(e.target));
+    handleGrabOffset = onHandle ? (e.clientX - hr.left) : handle.offsetWidth / 2;
+    updateHandleFromClientX(e.clientX);
+  }
 
-    <!-- ====================================================
-         FOOTER
-    ==================================================== -->
-    <footer>
-      <div class="container">
-        <div class="footer-inner">
-          <div class="footer-logo">
-            <img
-              src="/mnt/user-data/uploads/IMG_0813.png"
-              alt="Waevo"
-              onerror="this.style.display='none'"
-            />
-          </div>
-          <div class="footer-tagline">WAEVO</div>
-          <div class="footer-sub">Futuristic Web Browser — v2.0</div>
-          <nav class="footer-links">
-            <a href="#inicio">Inicio</a>
-            <a href="#descargas">Descargas</a>
-            <a href="#donaciones">Donaciones</a>
-            <a href="#donaciones">Créditos</a>
-          </nav>
-          <div class="footer-copy">
-            © 2025 Waevo — Desarrollado por Alex. Todos los derechos reservados.
-          </div>
-        </div>
-      </div>
-    </footer>
+  window.addEventListener('pointermove', pointerMove, { passive: false });
+  window.addEventListener('pointerup', pointerUp);
+  window.addEventListener('pointercancel', pointerUp);
+}
 
-  </div><!-- /site-wrapper -->
+function updateHandleFromClientX(clientX) {
+  const tr = track.getBoundingClientRect();
+  let x = clientX - tr.left - handleGrabOffset;
+  x = Math.max(0, Math.min(maxHandleX, x));
+  const ratio = maxHandleX ? x / maxHandleX : 0;
+  setPieceX(ratio * maxPieceX, false);
+}
 
+function pointerMove(e) {
+  if (!dragging) return;
+  e.preventDefault();
 
-  <!-- ====================================================
-       JAVASCRIPT
-  ==================================================== -->
-  <script>
-    /* ============================================================
-       LOADING SCREEN
-    ============================================================ */
-    window.addEventListener('load', () => {
+  if (dragMode === 'handle') {
+    updateHandleFromClientX(e.clientX);
+  } else {
+    setPieceX(dragStartPieceX + (e.clientX - dragStartClientX), false);
+  }
+}
+
+function pointerUp() {
+  if (!dragging) return;
+  dragging = false;
+
+  piece.classList.remove('dragging');
+  handle.classList.remove('dragging');
+  track.classList.remove('active');
+  document.body.classList.remove('grabbing');
+
+  window.removeEventListener('pointermove', pointerMove);
+  window.removeEventListener('pointerup', pointerUp);
+  window.removeEventListener('pointercancel', pointerUp);
+
+  evaluate();
+}
+
+/* ============================================================
+   EVALUACIÓN
+   ============================================================ */
+function evaluate() {
+  if (Math.abs(pieceX - holeX) <= tolerance) {
+    onSuccess();
+  } else {
+    onFail();
+  }
+}
+
+function onSuccess() {
+  locked = true;
+
+  // Encaje perfecto
+  setPieceX(holeX, true);
+
+  puzzle.classList.add('solved');
+  track.classList.add('ok');
+  trackLabel.classList.remove('shimmer');
+  trackLabel.textContent = 'Verificado correctamente';
+
+  flash.classList.remove('go');
+  void flash.offsetWidth;
+  flash.classList.add('go');
+
+  burstConfetti(70);
+
+  setTimeout(showSuccessScreen, 820);
+}
+
+function onFail() {
+  track.classList.add('error');
+  trackLabel.classList.remove('shimmer');
+  trackLabel.textContent = 'No coincide · inténtalo de nuevo';
+  puzzle.classList.add('shake');
+
+  setTimeout(() => puzzle.classList.remove('shake'), 460);
+
+  setTimeout(() => {
+    track.classList.remove('error');
+    setPieceX(0, true);
+    trackLabel.textContent = 'Desliza para verificar';
+    trackLabel.classList.add('shimmer');
+  }, 720);
+}
+
+/* ============================================================
+   PANTALLA DE ÉXITO + REDIRECCIÓN
+   ============================================================ */
+function showSuccessScreen() {
+  panel.classList.add('hide');
+
+  setTimeout(() => {
+    panel.style.display = 'none';
+    successBox.classList.add('show');
+    burstConfetti(50);
+    startRedirect();
+  }, 380);
+}
+
+function startRedirect() {
+  const DURATION = 2900;
+  const start = performance.now();
+
+  function step(now) {
+    const k = Math.min(1, (now - start) / DURATION);
+    // easing suave
+    const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+    progressBar.style.width = (eased * 100) + '%';
+    pctLabel.textContent = Math.round(eased * 100) + '%';
+
+    if (k < 1) {
+      requestAnimationFrame(step);
+    } else {
       setTimeout(() => {
-        document.getElementById('loading-screen').classList.add('hide');
-      }, 2000);
-    });
-
-    /* ============================================================
-       CUSTOM CURSOR
-    ============================================================ */
-    const cursorOuter = document.getElementById('cursor-outer');
-    const cursorInner = document.getElementById('cursor-inner');
-    let mouseX = 0, mouseY = 0;
-    let outerX = 0, outerY = 0;
-
-    document.addEventListener('mousemove', e => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      cursorInner.style.left = mouseX + 'px';
-      cursorInner.style.top  = mouseY + 'px';
-    });
-
-    function animateCursor() {
-      outerX += (mouseX - outerX) * 0.12;
-      outerY += (mouseY - outerY) * 0.12;
-      cursorOuter.style.left = outerX + 'px';
-      cursorOuter.style.top  = outerY + 'px';
-      requestAnimationFrame(animateCursor);
+        window.location.href = REDIRECT_URL;
+      }, 260);
     }
-    animateCursor();
+  }
+  requestAnimationFrame(step);
+}
 
-    // Hover effect on interactive elements
-    const interactables = document.querySelectorAll('a, button, .feature-card, .donation-row, .stats-bar-item');
-    interactables.forEach(el => {
-      el.addEventListener('mouseenter', () => {
-        cursorOuter.style.width  = '60px';
-        cursorOuter.style.height = '60px';
-        cursorOuter.style.borderColor = 'rgba(0,212,255,0.8)';
-      });
-      el.addEventListener('mouseleave', () => {
-        cursorOuter.style.width  = '36px';
-        cursorOuter.style.height = '36px';
-        cursorOuter.style.borderColor = 'var(--c-cyan)';
-      });
-    });
+/* ============================================================
+   CONFETI
+   ============================================================ */
+const CONFETTI_COLORS = ['#6366f1', '#8b5cf6', '#22d3ee', '#4ade80', '#facc15', '#f472b6', '#ffffff'];
 
-    /* ============================================================
-       PARTICLE CANVAS BACKGROUND
-    ============================================================ */
-    const canvas  = document.getElementById('particle-canvas');
-    const ctx     = canvas.getContext('2d');
-    let   W, H, particles;
+function burstConfetti(amount) {
+  const layer = document.getElementById('confetti');
 
-    function resizeCanvas() {
-      W = canvas.width  = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-    }
+  for (let i = 0; i < amount; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetto';
 
-    class Particle {
-      constructor() { this.reset(); }
-      reset() {
-        this.x  = Math.random() * W;
-        this.y  = Math.random() * H;
-        this.vx = (Math.random() - 0.5) * 0.3;
-        this.vy = (Math.random() - 0.5) * 0.3;
-        this.r  = Math.random() * 1.5 + 0.3;
-        this.alpha = Math.random() * 0.4 + 0.05;
-        this.color = Math.random() < 0.7
-          ? `rgba(0,${Math.floor(150+Math.random()*105)},255,${this.alpha})`
-          : `rgba(0,212,255,${this.alpha * 0.6})`;
-      }
-      update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
-      }
-      draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = this.color;
-        ctx.fill();
-      }
-    }
+    const size = 5 + Math.random() * 8;
+    const color = CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0];
+    const duration = 2.4 + Math.random() * 1.9;
+    const delay = Math.random() * 0.55;
+    const dx = (Math.random() - 0.5) * 320;
+    const rot = (Math.random() * 900 - 450) + 'deg';
 
-    function initParticles() {
-      particles = [];
-      const count = Math.min(180, Math.floor(W * H / 8000));
-      for (let i = 0; i < count; i++) particles.push(new Particle());
-    }
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.width = size + 'px';
+    el.style.height = (size * (Math.random() > 0.5 ? 1 : 0.45)) + 'px';
+    el.style.background = color;
+    el.style.setProperty('--dx', dx + 'px');
+    el.style.setProperty('--rot', rot);
+    el.style.animationDuration = duration + 's';
+    el.style.animationDelay = delay + 's';
+    el.style.opacity = 0.9;
 
-    // Connection lines
-    function drawConnections() {
-      const maxDist = 120;
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx   = particles[i].x - particles[j].x;
-          const dy   = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * 0.07;
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(0,180,255,${alpha})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        }
-      }
-    }
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), (duration + delay) * 1000 + 250);
+  }
+}
 
-    function animateParticles() {
-      ctx.clearRect(0, 0, W, H);
-      drawConnections();
-      particles.forEach(p => { p.update(); p.draw(); });
-      requestAnimationFrame(animateParticles);
-    }
+/* ============================================================
+   PARTÍCULAS DE FONDO
+   ============================================================ */
+function createSparks() {
+  const host = document.getElementById('sparks');
+  const count = window.innerWidth < 640 ? 16 : 30;
 
-    window.addEventListener('resize', () => { resizeCanvas(); initParticles(); });
-    resizeCanvas();
-    initParticles();
-    animateParticles();
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('div');
+    s.className = 'spark';
+    s.style.left = (Math.random() * 100) + 'vw';
+    s.style.top = (100 + Math.random() * 20) + 'vh';
+    s.style.animationDuration = (11 + Math.random() * 16) + 's';
+    s.style.animationDelay = (-Math.random() * 22) + 's';
+    s.style.opacity = (0.15 + Math.random() * 0.5).toFixed(2);
 
-    /* ============================================================
-       SCROLL REVEAL
-    ============================================================ */
-    const revealEls = document.querySelectorAll('.reveal');
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    revealEls.forEach(el => revealObserver.observe(el));
+    const size = 1.5 + Math.random() * 2.5;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
 
-    /* ============================================================
-       NAVBAR ACTIVE STATE
-    ============================================================ */
-    const sections   = document.querySelectorAll('section');
-    const navLinks2  = document.querySelectorAll('.nav-links a');
+    const hue = ['#b9c6ff', '#a5f3fc', '#e9d5ff', '#ffffff'][(Math.random() * 4) | 0];
+    s.style.background = hue;
+    s.style.boxShadow = `0 0 8px ${hue}`;
 
-    const sectionObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
-          navLinks2.forEach(link => {
-            link.classList.remove('active');
-            if (link.getAttribute('href') === '#' + id) link.classList.add('active');
-          });
-        }
-      });
-    }, { threshold: 0.4 });
+    host.appendChild(s);
+  }
+}
 
-    sections.forEach(s => sectionObserver.observe(s));
+/* ============================================================
+   EVENTOS
+   ============================================================ */
+handle.addEventListener('pointerdown', e => pointerDown(e, 'handle'));
+track.addEventListener('pointerdown', e => {
+  if (e.target === handle || handle.contains(e.target)) return;
+  pointerDown(e, 'handle');
+});
+piece.addEventListener('pointerdown', e => pointerDown(e, 'piece'));
 
-    // Navbar scroll effect
-    window.addEventListener('scroll', () => {
-      const nav = document.getElementById('navbar');
-      if (window.scrollY > 60) {
-        nav.style.background = 'rgba(2,11,24,0.98)';
-      } else {
-        nav.style.background = 'rgba(2,11,24,0.92)';
-      }
-    });
+// Evitar el menú contextual al arrastrar en móvil
+[puzzle, track, handle, piece].forEach(el => {
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('dragstart', e => e.preventDefault());
+});
 
-    /* ============================================================
-       COPY TO CLIPBOARD
-    ============================================================ */
-    function copyText(text, btn) {
-      navigator.clipboard.writeText(text).then(() => {
-        const original = btn.innerHTML;
-        btn.classList.add('copied');
-        btn.innerHTML = `
-          <svg class="copy-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path d="M5 13l4 4L19 7"/>
-          </svg>
-          COPIADO
-        `;
-        showToast('¡Copiado al portapapeles!');
-        setTimeout(() => {
-          btn.classList.remove('copied');
-          btn.innerHTML = original;
-        }, 2500);
-      }).catch(() => {
-        // Fallback
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        try { document.execCommand('copy'); showToast('¡Copiado!'); } catch(e){}
-        document.body.removeChild(ta);
-      });
-    }
+refreshBtn.addEventListener('click', () => {
+  if (locked) return;
+  initPuzzle();
+  refreshBtn.animate(
+    [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-360deg)' }],
+    { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' }
+  );
+});
 
-    /* ============================================================
-       TOAST
-    ============================================================ */
-    let toastTimer;
-    function showToast(msg) {
-      const toast  = document.getElementById('toast');
-      const toastMsg = document.getElementById('toast-msg');
-      toastMsg.textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
-    }
+// Recalcular si cambia el tamaño (respetando estado bloqueado)
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!locked) initPuzzle(); }, 180);
+});
 
-    /* ============================================================
-       COUNTER ANIMATION
-    ============================================================ */
-    function animateCounter(el, target, duration) {
-      if (isNaN(target)) return;
-      let start = 0;
-      const step = target / (duration / 16);
-      const timer = setInterval(() => {
-        start += step;
-        if (start >= target) { start = target; clearInterval(timer); }
-        el.textContent = Math.floor(start) + (el.dataset.suffix || '');
-      }, 16);
-    }
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+document.getElementById('year').textContent = new Date().getFullYear();
+createSparks();
 
-    const counterObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const el = entry.target;
-          const count = parseInt(el.dataset.count);
-          if (!isNaN(count)) animateCounter(el, count, 1500);
-          counterObserver.unobserve(el);
-        }
-      });
-    }, { threshold: 0.5 });
+// Esperar a que las fuentes/layout estén listos para medir bien
+window.addEventListener('load', () => {
+  initPuzzle();
+});
 
-    document.querySelectorAll('[data-count]').forEach(el => counterObserver.observe(el));
+// Fallback por si 'load' ya pasó
+if (document.readyState === 'complete') {
+  initPuzzle();
+} else {
+  requestAnimationFrame(() => requestAnimationFrame(initPuzzle));
+}
 
-    /* ============================================================
-       MOBILE MENU
-    ============================================================ */
-    function toggleMobileMenu() {
-      const links = document.getElementById('navLinks');
-      if (links.style.display === 'flex') {
-        links.style.display = 'none';
-      } else {
-        links.style.cssText = `
-          display: flex;
-          flex-direction: column;
-          position: fixed;
-          top: 72px;
-          left: 0; right: 0;
-          background: rgba(2,11,24,0.98);
-          border-bottom: 1px solid rgba(0,212,255,0.2);
-          padding: 20px;
-          gap: 4px;
-          backdrop-filter: blur(20px);
-          z-index: 999;
-        `;
-      }
-    }
-
-    /* ============================================================
-       ORBIT PARTICLES AROUND LOGO
-    ============================================================ */
-    function createOrbitParticles() {
-      const showcase = document.querySelector('.logo-showcase');
-      if (!showcase) return;
-      for (let i = 0; i < 6; i++) {
-        const p = document.createElement('div');
-        p.className = 'orbit-particle';
-        const angle = (i / 6) * Math.PI * 2;
-        const radius = 170 + (i % 2) * 30;
-        const cx = 210, cy = 210;
-        p.style.cssText = `
-          position: absolute;
-          width: ${3 + (i % 3)}px;
-          height: ${3 + (i % 3)}px;
-          background: var(--c-cyan);
-          border-radius: 50%;
-          box-shadow: 0 0 ${8 + i * 2}px var(--c-cyan);
-          left: ${cx + Math.cos(angle) * radius - 3}px;
-          top: ${cy + Math.sin(angle) * radius - 3}px;
-          transform-origin: ${-Math.cos(angle) * radius + 3}px ${-Math.sin(angle) * radius + 3}px;
-          animation: orbitParticle${i} ${8 + i * 2}s linear infinite;
-        `;
-
-        const style = document.createElement('style');
-        style.textContent = `
-          @keyframes orbitParticle${i} {
-            from { transform: rotate(${(i/6)*360}deg); }
-            to   { transform: rotate(${(i/6)*360 + 360}deg); }
-          }
-        `;
-        document.head.appendChild(style);
-        showcase.appendChild(p);
-      }
-    }
-    createOrbitParticles();
-
-    /* ============================================================
-       TYPED TEXT EFFECT (terminal)
-    ============================================================ */
-    // Lines already present in HTML; cursor blinking handled by CSS
-
-    /* ============================================================
-       HOVER GLOW on cards
-    ============================================================ */
-    document.querySelectorAll('.feature-card').forEach(card => {
-      card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        card.style.setProperty('--mouse-x', x + 'px');
-        card.style.setProperty('--mouse-y', y + 'px');
-      });
-    });
-
-    /* ============================================================
-       PARALLAX on hero visual
-    ============================================================ */
-    const heroVisual = document.querySelector('.hero-visual');
-    if (heroVisual) {
-      window.addEventListener('mousemove', (e) => {
-        const cx = window.innerWidth / 2;
-        const cy = window.innerHeight / 2;
-        const dx = (e.clientX - cx) / cx;
-        const dy = (e.clientY - cy) / cy;
-        heroVisual.style.transform = `translate(${dx * 10}px, ${dy * 10}px)`;
-      });
-    }
-
-    /* ============================================================
-       SMOOTH SCROLL for nav links
-    ============================================================ */
-    document.querySelectorAll('a[href^="#"]').forEach(a => {
-      a.addEventListener('click', e => {
-        e.preventDefault();
-        const target = document.querySelector(a.getAttribute('href'));
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          // Close mobile menu
-          const links = document.getElementById('navLinks');
-          if (window.innerWidth <= 900) links.style.display = 'none';
-        }
-      });
-    });
-
-    /* ============================================================
-       PERFORMANCE: reduce animations on low-end devices
-    ============================================================ */
-    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) {
-      document.querySelectorAll('.ring').forEach(r => r.style.animation = 'none');
-    }
-
-    /* ============================================================
-       CONSOLE EASTER EGG
-    ============================================================ */
-    console.log('%c WAEVO BROWSER ', 'background:#00d4ff;color:#020b18;font-size:20px;font-weight:900;padding:8px 16px;border-radius:4px;');
-    console.log('%c Futuristic Web Browser — v2.0 ', 'color:#00d4ff;font-size:12px;');
-    console.log('%c Developed by Alex | waevo.app ', 'color:#607898;font-size:11px;');
-
-  </script>
-
+// Seguridad extra: si el usuario pulsa el enlace manual, no bloquear nada
+document.getElementById('manualLink').addEventListener('click', () => { /* navegación normal */ });
+</script>
 </body>
 </html>
